@@ -37,6 +37,7 @@ T=[('Base militar','periferia',(5,4),(2,1,0,0,0)),('Parque de atracciones','peri
 ('Restaurante','av',(1,1),(300,140,25,6,3)),('Café','av',(1,1),(180,80,15,3,2)),('Bar','av',(1,1),(90,40,8,2,1)),
 ('Tienda','av',(1,1),(200,90,16,4,2)),('Mercado','av',(1,1),(20,10,3,1,1)),('Cine','av',(1,1),(30,14,3,1,0)),
 ('Gasolinera','av',(1,1),(90,45,8,2,1)),('Estacionamiento','av',(1,1),(60,25,5,0,0)),
+('Iglesia','barrio',(1,1),(36,18,4,2,1)),
 ('Biblioteca','barrio',(1,1),(30,12,3,1,1)),('Gimnasio','barrio',(1,1),(80,35,7,2,1)),('Cancha deportiva','barrio',(1,1),(90,40,8,3,2)),
 ('Piscina','barrio',(1,1),(30,14,3,1,0)),('Oficina de correos','barrio',(1,1),(25,12,2,1,1)),('Centro de adopción animal','barrio',(1,1),(8,4,1,1,0))]
 INVK={v:k for k,v in KEY.items()};vecino=set();poi=[];faltan=[]
@@ -109,5 +110,13 @@ for x,b in zip(sucs,bolsa):
     lug=x[1].split(' de ',1)[1].rsplit(', n.º',1)[0];cnt_[(b,lug)]=cnt_.get((b,lug),0)+1
     x[1]=f'{b}, sucursal de {lug}, n.º {cnt_[(b,lug)]}'
 print('bancos',{b:bolsa.count(b) for b,_ in BK})
+# iglesias: solo cristianas (edificacion permitida desde 02.10.2155), segun el censo 2146
+igs=[x for x in poi if x[0]=='Iglesia'];N_=len(igs);RI=random.Random(9)
+DN=[('protestante',13.6),('católica',5.8),('ortodoxa',5.0)]
+bi=[b for b,w in DN for _ in range(round(N_*w/24.4))];bi+=['protestante']*(N_-len(bi));del bi[N_:];RI.shuffle(bi);cn={}
+for x,b in zip(igs,bi):
+    lug=x[1].split(' de ',1)[1].rsplit(', n.º',1)[0];cn[(b,lug)]=cn.get((b,lug),0)+1
+    x[1]=f'Iglesia {b} de {lug}, n.º {cn[(b,lug)]}'
+print('iglesias',{b:bi.count(b) for b,_ in DN})
 d['poi']=poi
 print('sitios',len(poi),'sin colocar',sum(f[2] for f in faltan),faltan[:30])

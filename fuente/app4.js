@@ -127,7 +127,7 @@ const SV={h:['H','#c62f3d','Hospital'],p:['C','#2456a8','Comisaría'],b:['B','#d
 const SVC=D.svc.map(([t,n,x,y,q])=>({t,n,x,y,q}));
 const ED=D.ed.map(([q,[[lv,n]]])=>({lv,n,x:(q[0][0]+q[2][0])/2,y:(q[0][1]+q[2][1])/2,q,blk:q}));
 const EDL=['PE','EB','EP','ES','EU'];
-const PT={'Restaurante':['#d9730d','R'],'Café':['#8a5a2b','C'],'Bar':['#8e3b6b','Ba'],'Tienda':['#1f7fbf','T'],'Mercado':['#2e8b57','M'],'Centro comercial':['#1d5fa8','CC'],'Banco':['#44546a','$'],'Hotel':['#b0386a','Ho'],'Cine':['#6b3fa0','Ci'],'Teatro':['#a0306b','Te'],'Museo':['#7a5c3e','Mu'],'Biblioteca':['#3d6b8c','Bi'],'Gimnasio':['#c4492f','G'],'Cancha deportiva':['#3f8f3f','Ca'],'Piscina':['#2a9bd0','Pi'],'Campo de tiro':['#8a6d3b','Ti'],'Armería de la SGKR':['#4b4b4b','Ar'],'Estación de tren':['#333333','Tr'],'Terminal de autobuses':['#2f6f6f','Bu'],'Gasolinera':['#c23b22','Ga'],'Estacionamiento':['#2563c9','P'],'Tribunal':['#5b4a2f','J'],'Registro Civil':['#566573','RC'],'Oficina de correos':['#b58a00','Co'],'Edificio de oficinas':['#7d8894','Of'],'Prisión':['#555555','Pr'],'Base militar':['#5d6b35','BM'],'Centro de adopción animal':['#9a6a4f','An'],'Cementerio':['#6f8068','Ce'],'Planta de agua':['#2f7fa8','Ag'],'Planta de energía':['#a67c00','En'],'Parque de atracciones':['#d9467a','At'],'Zoológico':['#4d8a3a','Zo'],'Acuario':['#1b8a9e','Ac']};
+const PT={'Restaurante':['#d9730d','R'],'Café':['#8a5a2b','C'],'Bar':['#8e3b6b','Ba'],'Tienda':['#1f7fbf','T'],'Mercado':['#2e8b57','M'],'Centro comercial':['#1d5fa8','CC'],'Banco':['#44546a','$'],'Iglesia':['#6d5b7b','Ig'],'Hotel':['#b0386a','Ho'],'Cine':['#6b3fa0','Ci'],'Teatro':['#a0306b','Te'],'Museo':['#7a5c3e','Mu'],'Biblioteca':['#3d6b8c','Bi'],'Gimnasio':['#c4492f','G'],'Cancha deportiva':['#3f8f3f','Ca'],'Piscina':['#2a9bd0','Pi'],'Campo de tiro':['#8a6d3b','Ti'],'Armería de la SGKR':['#4b4b4b','Ar'],'Estación de tren':['#333333','Tr'],'Terminal de autobuses':['#2f6f6f','Bu'],'Gasolinera':['#c23b22','Ga'],'Estacionamiento':['#2563c9','P'],'Tribunal':['#5b4a2f','J'],'Registro Civil':['#566573','RC'],'Oficina de correos':['#b58a00','Co'],'Edificio de oficinas':['#7d8894','Of'],'Prisión':['#555555','Pr'],'Base militar':['#5d6b35','BM'],'Centro de adopción animal':['#9a6a4f','An'],'Cementerio':['#6f8068','Ce'],'Planta de agua':['#2f7fa8','Ag'],'Planta de energía':['#a67c00','En'],'Parque de atracciones':['#d9467a','At'],'Zoológico':['#4d8a3a','Zo'],'Acuario':['#1b8a9e','Ac']};
 const POI=D.poi.map(([t,n,x,y,q])=>{const l=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]),h=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1]),m=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k],P=(u,v)=>m(m(q[0],q[1],u),m(q[3],q[2],u),v);return{t,n,x,y,q,P,big:l*h>110}});
 function poiDraw(g,view,z){if(z<1.3)return;const px=v=>v/z;g.textAlign='center';g.textBaseline='middle';
 for(const e of POI){if(e.x<view[0]-40||e.x>view[2]+40||e.y<view[1]-40||e.y>view[3]+40)continue;if(!e.big&&z<2.2)continue;const P=e.P,
@@ -209,7 +209,7 @@ const w=TS/2**l,need=[];for(let i=Math.floor(x0/w);i<=Math.floor(x1/w);i++)for(l
 if(need.length)[...cache.entries()].filter(([key,t])=>t.l!=l&&key.endsWith(','+ +showMetro)).map(e=>e[1]).sort((a,b)=>Math.abs(b.l-l)-Math.abs(a.l-l)).forEach(put);
 for(let i=Math.floor(x0/w);i<=Math.floor(x1/w);i++)for(let j=Math.floor(y0/w);j<=Math.floor(y1/w);j++){const key=`${l},${i},${j},${+showMetro}`,t=cache.get(key);if(t){cache.delete(key);cache.set(key,t);put(t)}}
 queue=need;if(queue.length&&!busy){busy=1;setTimeout(work,0)}
-drawPins(g,W,H,s)}
+gridLabels(g,W,H,s);drawPins(g,W,H,s)}
 relief.onload=()=>{cache.clear();draw()};
 const inP=(x,y,q)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[e,f]=q[j];if((b>y)!=(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
 const zoneAt=(x,y)=>inP(x,y,D.city)?D.zones.find(z=>inP(x,y,z.p))||D.zones[0]:undefined;
@@ -235,14 +235,21 @@ const streets=items.filter(i=>['Calle','Avenida','Bulevar','Carretera'].includes
 const RES=['sub','hyb','pris','garden','am'],hc=document.createElement('canvas').getContext('2d'),NUMZ={};
 const inRes=(s,x,y)=>hc.isPointInPath(s.path,x,y,'evenodd');
 const zonaDe=(x,y)=>zoneAt(x,y)?.n||D.towns.reduce((a,t)=>Math.hypot(t.x-x,t.y-y)<Math.hypot(a.x-x,a.y-y)?t:a).n;
-function numeros(z){if(NUMZ[z])return NUMZ[z];const m=new Map();let n=(D.num&&D.num[z])||0;
-for(const s of SEC){if(!RES.includes(s.k))continue;const c=Math.cos(s.a),q=Math.sin(s.a),[a,b,e,f]=s.b,P=[[a,b],[e,b],[e,f],[a,f]];
-for(const ax of[0,1]){const rot=P.map(([x,y])=>ax?-x*q+y*c:x*c+y*q),oth=P.map(([x,y])=>ax?x*c+y*q:-x*q+y*c),d=ax?s.h:s.w;
-for(let i=Math.ceil(Math.min(...rot)/d);i<=Math.floor(Math.max(...rot)/d);i++){for(let t=Math.min(...oth);t<Math.max(...oth);t+=4){const u=ax?t:i*d,v=ax?i*d:t,x=u*c-v*q,y=u*q+v*c;
-if(inRes(s,x,y)&&zonaDe(x,y)==z){m.set(s.i+'|'+ax+'|'+i,++n);break}}}}}return NUMZ[z]=m}
-function stOf(x,y){const[road,dr]=nearest(x,y,streets);const s=SEC.find(s=>RES.includes(s.k)&&inRes(s,x,y));if(!s)return road.n;
+// nombre de la calle de la cuadricula en el punto: eje 0 o 1, indice i
+const gName=(s,ax,i,x,y)=>D.gn[s.a+'|'+s.w+'|'+s.h+'|'+ax+'|'+i+'|'+zonaDe(x,y)+(RES.includes(s.k)?'|r':'')];
+function stOf(x,y){const[road,dr]=nearest(x,y,streets);const s=SEC.find(s=>inRes(s,x,y));if(!s)return road.n;
 const c=Math.cos(s.a),q=Math.sin(s.a),u=x*c+y*q,v=-x*q+y*c,iu=Math.round(u/s.w),iv=Math.round(v/s.h),du=Math.abs(u-iu*s.w),dv=Math.abs(v-iv*s.h);
-if(dr<=Math.min(du,dv))return road.n;const z=zonaDe(x,y),num=numeros(z).get(s.i+'|'+(du<dv?0:1)+'|'+(du<dv?iu:iv));return num?'Calle '+num+' · '+z:road.n}
+if(dr<=Math.min(du,dv))return road.n;const n=gName(s,du<dv?0:1,du<dv?iu:iv,x,y);return n||road.n}
+// rotulos de la cuadricula, solo de muy cerca
+function gridLabels(g,W,H,s){if(s<9)return;const X0=cx-W/2/s,Y0=cy-H/2/s,X1=cx+W/2/s,Y1=cy+H/2/s,hechos=[];
+g.save();g.setTransform(DPR,0,0,DPR,0,0);g.font='600 11px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#fff';g.fillStyle='#5c5866';
+for(const S of SEC){const[a,b,e,f]=S.b;if(e<X0||a>X1||f<Y0||b>Y1)continue;const c=Math.cos(S.a),q=Math.sin(S.a),P=[[X0,Y0],[X1,Y0],[X1,Y1],[X0,Y1]];
+for(const ax of[0,1]){const rot=P.map(([x,y])=>ax?-x*q+y*c:x*c+y*q),oth=P.map(([x,y])=>ax?x*c+y*q:-x*q+y*c),d=ax?S.h:S.w,paso=170/s;
+for(let i=Math.ceil(Math.min(...rot)/d);i<=Math.floor(Math.max(...rot)/d);i++){for(let t=Math.floor(Math.min(...oth)/paso)*paso+(ax?paso/2:paso/4);t<Math.max(...oth);t+=paso){
+const u=ax?t:i*d,v=ax?i*d:t,x=u*c-v*q,y=u*q+v*c;if(x<X0||x>X1||y<Y0||y>Y1||!inRes(S,x,y))continue;const n=gName(S,ax,i,x,y);if(!n)continue;
+const px=(x-X0)*s,py=(y-Y0)*s;if(hechos.some(h=>Math.hypot(h[0]-px,h[1]-py)<60))continue;hechos.push([px,py]);
+let ang=S.a+(ax?0:Math.PI/2);if(ang>Math.PI/2)ang-=Math.PI;if(ang<=-Math.PI/2)ang+=Math.PI;
+g.save();g.translate(px,py);g.rotate(ang);g.strokeText(n,0,0);g.fillText(n,0,0);g.restore()}}}}g.restore()}
 const selG=G();const bsel=path(selG,'fill:url(#cris);stroke:rgba(139,0,0,.7);stroke-width:2;pointer-events:none','');
 const hl=path(svg,'stroke:var(--sel);stroke-opacity:.38;stroke-width:10',''),ml=path(svg,'stroke:var(--sel);stroke-width:3;stroke-dasharray:7 7','');
 // ---- marcas de sitios y rotulos
@@ -295,7 +302,7 @@ paint();panel()}
 function flash(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>m.hidden=true,3000)}
 function fit(){base=Math.min(svg.clientWidth/1700,svg.clientHeight/1650);paint()}
 const world=(px,py)=>{const s=base*k;return[cx+(px-svg.clientWidth/2)/s,cy+(py-svg.clientHeight/2)/s]};
-function zoom(f,px=svg.clientWidth/2,py=svg.clientHeight/2){const a=world(px,py);k=Math.min(30,Math.max(.12,k*f));const b=world(px,py);cx+=a[0]-b[0];cy+=a[1]-b[1];draw()}
+function zoom(f,px=svg.clientWidth/2,py=svg.clientHeight/2){const a=world(px,py);k=Math.min(150,Math.max(.12,k*f));const b=world(px,py);cx+=a[0]-b[0];cy+=a[1]-b[1];draw()}
 function buildingAt(x,y){const z=zoneAt(x,y),t=z?null:D.towns.find(t=>Math.hypot(t.x-x,t.y-y)<t.r*1.3),mk=(q,id)=>({type:'Edificio',n:z?`Edificio ${z.code}-${id}`:`Edificio ${id}${t?', '+t.n:''}`,x,y,q});
 for(const e of EU)if(hit(e.b,[x,y,x,y])&&inP(x,y,e.o))return mk(e.o,`C${e.i+1}`);
 for(const s of SEC){if(!hit(s.b,[x,y,x,y])||!main_.isPointInPath(s.path,x*1,y*1,'evenodd'))continue;const[u,v]=rot(s,x,y),i=Math.floor(u/s.w),j=Math.floor(v/s.h);if(wooded(s,i,j)||isPark(s,i,j))return;if(inDip(s,i,j)){const v=villas(s,i,j).find(({lot:[a,b,w,h]})=>u>=a&&u<=a+w&&v>=b&&v<=b+h);if(!v)return;const[a,b,w,h]=v.house;return mk([unrot(s,a,b),unrot(s,a+w,b),unrot(s,a+w,b+h),unrot(s,a,b+h)],`R${s.i}-${Math.abs(i)}${Math.abs(j)}`)}const c_=cellC(s,i,j),all=[...c_.t,...c_.b],n=all.findIndex(([a,b,w,h])=>u>=a&&u<=a+w&&v>=b&&v<=b+h);if(n<0)return;const[a,b,w,h]=all[n];return mk([unrot(s,a,b),unrot(s,a+w,b),unrot(s,a+w,b+h),unrot(s,a,b+h)],`${s.i}-${Math.abs(i)}${Math.abs(j)}-${n+1}`)}}
@@ -319,7 +326,7 @@ select(it)}
 
 // ---- categorias, iconos y clima
 el('linearGradient',{id:'cris',x1:0,y1:0,x2:1,y2:1},el('defs',{})).innerHTML='<stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#8b0000" stop-opacity=".22"/><stop offset="1" stop-color="#8b0000" stop-opacity=".42"/>';
-const IP={rest:'M7 3v7a2 2 0 004 0V3M9 3v18M17 3c-2 0-3 3-3 7h3v11',cafe:'M5 8h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM16 9h2a2 2 0 010 5h-2M6 21h10',bar:'M4 5h16l-8 9zM12 14v6M8 20h8',
+const IP={iglesia:'M12 2v6M9 5h6M5 21v-9l7-4 7 4v9zM10 21v-4a2 2 0 014 0v4',rest:'M7 3v7a2 2 0 004 0V3M9 3v18M17 3c-2 0-3 3-3 7h3v11',cafe:'M5 8h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM16 9h2a2 2 0 010 5h-2M6 21h10',bar:'M4 5h16l-8 9zM12 14v6M8 20h8',
 tree:'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v5',museo:'M3 9l9-5 9 5zM6 10v8M10 10v8M14 10v8M18 10v8M4 20h16',teatro:'M5 4h14v8a7 7 0 01-14 0zM8 9h2M14 9h2M9 13c2 2 4 2 6 0',cine:'M4 9h16v11H4zM4 9l2-5 14 1-1 4M9 4l2 5M14 5l2 4',libro:'M12 6c-2-2-6-2-8-1v13c2-1 6-1 8 1 2-2 6-2 8-1V5c-2-1-6-1-8 1zM12 6v13',rueda:'M12 4a7 7 0 100 14 7 7 0 000-14zM12 4v14M5 11h14M8 21l4-10 4 10',pata:'M8 9a1.500 2 0 100-.1M16 9a1.500 2 0 100-.1M12 7a1.500 2 0 100-.1M12 12c-4 2-6 7-2 7 1 0 1-1 2-1s1 1 2 1c4 0 2-5-2-7z',pez:'M3 12c4-6 11-6 14 0-3 6-10 6-14 0zM17 12l4-4v8zM7 11h.100',
 estadio:'M3 8c0-5 18-5 18 0s-18 5-18 0zM3 8v8c0 5 18 5 18 0V8M8 13v6M16 13v6',pesa:'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10',balon:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-2 5h-4l-2-5zM12 3v5M16 11l5-1M14 16l3 4M10 16l-3 4M8 11l-5-1',ola:'M3 17c3 3 6-3 9 0s6-3 9 0M9 14V6a2 2 0 014 0M15 14V6a2 2 0 014 0M9 9h6',
 cesta:'M4 9h16l-2 11H6zM8 9l4-6 4 6M10 13v4M14 13v4',tienda:'M4 10v10h16V10M3 10l2-6h14l2 6c0 3-4 3-4.500 0 0 3-4 3-4.500 0 0 3-4 3-4.500 0C7 13 3 13 3 10zM9 20v-5h6v5',bolsa:'M5 8h14l-1 13H6zM9 10V6a3 3 0 016 0v4',
@@ -334,7 +341,7 @@ const GRUPOS=[['Comida y bebida',[['Restaurantes','rest',p=>p.t=='Restaurante'],
 ['Qué hacer',[['Parques','tree',p=>p.t=='parque'],['Museos','museo',p=>p.t=='Museo'],['Teatros','teatro',p=>p.t=='Teatro'],['Cines','cine',p=>p.t=='Cine'],['Bibliotecas','libro',p=>p.t=='Biblioteca'],['Atracciones','rueda',p=>p.t=='Parque de atracciones'],['Zoológico','pata',p=>p.t=='Zoológico'],['Acuario','pez',p=>p.t=='Acuario']]],
 ['Deporte',[['Estadios y arenas','estadio',p=>p.t=='estadio'],['Gimnasios','pesa',p=>p.t=='Gimnasio'],['Canchas','balon',p=>p.t=='Cancha deportiva'],['Piscinas','ola',p=>p.t=='Piscina']]],
 ['Compras',[['Mercados','cesta',p=>p.t=='Mercado'],['Tiendas','tienda',p=>p.t=='Tienda'],['Centros comerciales','bolsa',p=>p.t=='Centro comercial']]],
-['Servicios',[['Hoteles','cama',p=>p.t=='Hotel'],['Hospitales','cruz',p=>p.t=='h'],['Bancos','banco',p=>p.t=='Banco'],['Correos','carta',p=>p.t=='Oficina de correos'],['Oficinas','oficina',p=>p.t=='Edificio de oficinas'],['Adopción animal','pata',p=>p.t=='Centro de adopción animal']]],
+['Servicios',[['Hoteles','cama',p=>p.t=='Hotel'],['Hospitales','cruz',p=>p.t=='h'],['Bancos','banco',p=>p.t=='Banco'],['Iglesias','iglesia',p=>p.t=='Iglesia'],['Correos','carta',p=>p.t=='Oficina de correos'],['Oficinas','oficina',p=>p.t=='Edificio de oficinas'],['Adopción animal','pata',p=>p.t=='Centro de adopción animal']]],
 ['Transporte',[['Trenes','tren',p=>p.t=='Estación de tren'],['Autobuses','bus',p=>p.t=='Terminal de autobuses'],['Gasolineras','gas',p=>p.t=='Gasolinera'],['Estacionamientos','park',p=>p.t=='Estacionamiento']]],
 ['Educación',[['Institutos','birrete',p=>p.t=='ed'],['Preparación Escolar','birrete',p=>p.t=='ed'&&p.lv==0],['Educación Básica','birrete',p=>p.t=='ed'&&p.lv==1],['Preparatoria','birrete',p=>p.t=='ed'&&p.lv==2],['Superior','birrete',p=>p.t=='ed'&&p.lv==3],['Universal','birrete',p=>p.t=='ed'&&p.lv==4]]],
 ['Seguridad',[['Comisarías','poli',p=>p.t=='p'],['Bomberos','fuego',p=>p.t=='b']]],
