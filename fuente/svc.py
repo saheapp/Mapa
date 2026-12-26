@@ -209,5 +209,6 @@ from collections import Counter
 cnt=Counter((where((s[2],s[3])),s[0]) for s in svc)
 for g in quota:print(g,[cnt[(g,k)] for k in 'hpbe'])
 d['svc']=svc
+exec(open('calles.py').read())
 d['dip']=[[round(x,1),round(y,1)] for x,y in DIP.exterior.coords]
 json.dump(d,open('data4s.json','w'),ensure_ascii=False,separators=(',',':'))

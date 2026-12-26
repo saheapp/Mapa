@@ -231,7 +231,18 @@ ROADS.forEach(r=>items.push({type:TY_[r.c],n:r.n,p:r.p}));
 const mid=p=>p[p.length>>1];
 function nearest(x,y,list){let best,bd=1e9;for(const s of list)for(let i=1;i<s.p.length;i++){const[a,b]=s.p[i-1],[c,e]=s.p[i],dx=c-a,dy=e-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1))),q=Math.hypot(x-a-t*dx,y-b-t*dy);if(q<bd){bd=q;best=s}}return[best,bd]}
 const streets=items.filter(i=>['Calle','Avenida','Bulevar','Carretera'].includes(i.type)),ways=items.filter(i=>i.type=='Autopista');
-const stOf=(x,y)=>nearest(x,y,streets)[0].n;
+// calles interiores de las residenciales: numeradas desde 1 en cada zona
+const RES=['sub','hyb','pris','garden','am'],hc=document.createElement('canvas').getContext('2d'),NUMZ={};
+const inRes=(s,x,y)=>hc.isPointInPath(s.path,x,y,'evenodd');
+const zonaDe=(x,y)=>zoneAt(x,y)?.n||D.towns.reduce((a,t)=>Math.hypot(t.x-x,t.y-y)<Math.hypot(a.x-x,a.y-y)?t:a).n;
+function numeros(z){if(NUMZ[z])return NUMZ[z];const m=new Map();let n=(D.num&&D.num[z])||0;
+for(const s of SEC){if(!RES.includes(s.k))continue;const c=Math.cos(s.a),q=Math.sin(s.a),[a,b,e,f]=s.b,P=[[a,b],[e,b],[e,f],[a,f]];
+for(const ax of[0,1]){const rot=P.map(([x,y])=>ax?-x*q+y*c:x*c+y*q),oth=P.map(([x,y])=>ax?x*c+y*q:-x*q+y*c),d=ax?s.h:s.w;
+for(let i=Math.ceil(Math.min(...rot)/d);i<=Math.floor(Math.max(...rot)/d);i++){for(let t=Math.min(...oth);t<Math.max(...oth);t+=4){const u=ax?t:i*d,v=ax?i*d:t,x=u*c-v*q,y=u*q+v*c;
+if(inRes(s,x,y)&&zonaDe(x,y)==z){m.set(s.i+'|'+ax+'|'+i,++n);break}}}}}return NUMZ[z]=m}
+function stOf(x,y){const[road,dr]=nearest(x,y,streets);const s=SEC.find(s=>RES.includes(s.k)&&inRes(s,x,y));if(!s)return road.n;
+const c=Math.cos(s.a),q=Math.sin(s.a),u=x*c+y*q,v=-x*q+y*c,iu=Math.round(u/s.w),iv=Math.round(v/s.h),du=Math.abs(u-iu*s.w),dv=Math.abs(v-iv*s.h);
+if(dr<=Math.min(du,dv))return road.n;const z=zonaDe(x,y),num=numeros(z).get(s.i+'|'+(du<dv?0:1)+'|'+(du<dv?iu:iv));return num?'Calle '+num+' · '+z:road.n}
 const selG=G();const bsel=path(selG,'fill:url(#cris);stroke:rgba(139,0,0,.7);stroke-width:2;pointer-events:none','');
 const hl=path(svg,'stroke:var(--sel);stroke-opacity:.38;stroke-width:10',''),ml=path(svg,'stroke:var(--sel);stroke-width:3;stroke-dasharray:7 7','');
 // ---- marcas de sitios y rotulos

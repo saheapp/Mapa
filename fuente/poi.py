@@ -100,5 +100,14 @@ for g in G:
                 x=sum(cells[b][0][0] for b in blk)/len(blk);y=sum(cells[b][0][1] for b in blk)/len(blk)
                 poi.append([nom,f"{nom} de {g}, n.º {hechos}",round(x,1),round(y,1),edge(*INVK[blk[0]],nx,ny)[0]])
         if hechos<n:faltan.append((g,nom,n-hechos))
+# bancos: reparto entre los nacionales segun su cuota de activos (Estructura de la economia)
+BK=[('Bank Wolfenstein',34),('Bank Or Natsion (BON)',25),('Arvekbank',22),('Bank Wast (BAO)',19),('Bank fon Abaria',18)]
+RB=random.Random(5);sucs=[x for x in poi if x[0]=='Banco'];N_=len(sucs);tot=sum(w for _,w in BK)
+bolsa=[b for b,w in BK for _ in range(round(N_*w/tot))];bolsa+=['Bank Wolfenstein']*(N_-len(bolsa));del bolsa[N_:];RB.shuffle(bolsa)
+cnt_={}
+for x,b in zip(sucs,bolsa):
+    lug=x[1].split(' de ',1)[1].rsplit(', n.º',1)[0];cnt_[(b,lug)]=cnt_.get((b,lug),0)+1
+    x[1]=f'{b}, sucursal de {lug}, n.º {cnt_[(b,lug)]}'
+print('bancos',{b:bolsa.count(b) for b,_ in BK})
 d['poi']=poi
 print('sitios',len(poi),'sin colocar',sum(f[2] for f in faltan),faltan[:30])
