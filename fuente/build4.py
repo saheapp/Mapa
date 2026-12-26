@@ -23,12 +23,13 @@ rings=lambda p:[ring(p)]+[[rn(c) for c in i.coords][:-1] for i in p.interiors]
 ST=D['metro']['s'];old={p['n']:(p['x'],p['y']) for p in D['places']};oa={a['n']:(a['x'],a['y']) for a in D['areas']}
 zones=D['zones'];Z={z['n']:Polygon(z['p']).buffer(0) for z in zones}
 waterU=unary_union(water).buffer(0);WB=waterU.buffer(.6)
-ROADS=[];PARCELS=[];AREAS=[];PLACES=[];PLAZAS=[];EU=[];SEC=[]
+HARD=[];ROADS=[];PARCELS=[];AREAS=[];PLACES=[];PLAZAS=[];EU=[];SEC=[]
 def road(pts,w,c,name=None):ROADS.append([L(pts),w,c,name])
 def plaza(p,r,n=None):PLAZAS.append([round(p[0],1),round(p[1],1),r,n])
 def area(name,poly,t,pin=False,k=''):
     c=poly.representative_point() if not poly.contains(poly.centroid) else poly.centroid
     AREAS.append({'n':name,'t':t,'x':round(c.x,1),'y':round(c.y,1),'p':ring(poly)});PARCELS.append(poly)
+    if t in('pal','air','port','stad','track','arena','pool') or name.startswith(('Casa de Gobierno','Jardín de los')):HARD.append(poly)
     if pin:PLACES.append({'n':name,'x':round(c.x,1),'y':round(c.y,1),'k':k})
 def find(poly,pos,w,h,avoid,maxr=300):
     pp=prep(poly)
@@ -285,14 +286,43 @@ for p in [ia,ea,(AREAS[[a['n'] for a in AREAS].index('Aeropuerto de Orma')]['x']
     net=nets[0] if city.contains(Point(p)) else nets[1];q=min(net,key=Point(p).distance);road([p,q.coords[0]],1.5,1)
 maglev=[rn(v) for v in curva([ia,(1500,640),(1100,880),ST['Poribel']],12)]
 # ================= recortes, sectores, grafo =================
-par_u=unary_union([p.buffer(1.4,join_style=2) for p in PARCELS])
-for p in PARCELS:
+# bosques: contorno suave, calle de borde que lo sigue y senderos dentro
+def chaikin(c,n=3):
+    c=list(c)[:-1]
+    for _ in range(n):
+        c=[q for a,b in zip(c,c[1:]+c[:1]) for q in ((a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25),(a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75))]
+    return c
+WG=unary_union(list(wood)).buffer(4).buffer(-7).buffer(3)
+wood=[]
+for p in pl(WG):
+    if p.area<150:continue
+    p=p.simplify(1.5)
+    q=Polygon(chaikin(p.exterior.coords),[chaikin(r.coords) for r in p.interiors if Polygon(r).area>40]).buffer(0)
+    wood+=pl(q)
+wsolid=unary_union(wood)
+borde=wsolid.buffer(.9)
+for p in pl(borde):
+    for r in [p.exterior]+list(p.interiors):
+        g=LineString(r.coords).intersection(urban).difference(unary_union([core.buffer(2),WB.difference(wsolid.buffer(3))]+[h.buffer(1.4) for h in HARD]))
+        for l in pl(g,'LineString'):
+            if l.length>8:ROADS.append([l.simplify(.15),.9,3,None])
+q_=random.Random(31);TR=[]
+for p in wood:
+    if p.area<1200 or not urban.intersects(p):continue
+    ex_=p.exterior
+    for n in range(max(1,min(4,int(p.area//6000)))):
+        t=q_.random();a=ex_.interpolate(t,normalized=True).coords[0];b=ex_.interpolate((t+q_.uniform(.35,.65))%1,normalized=True).coords[0]
+        dx,dy=b[0]-a[0],b[1]-a[1];d_=math.hypot(dx,dy) or 1;m=max(2,int(d_//3));f=q_.uniform(2,6);ph=q_.uniform(0,6.28)
+        pts=[(a[0]+dx*k/m-dy/d_*f*math.sin(k/m*9+ph)*math.sin(k/m*3.14),a[1]+dy*k/m+dx/d_*f*math.sin(k/m*9+ph)*math.sin(k/m*3.14)) for k in range(m+1)]
+        TR+=pl(LineString(pts).intersection(p),'LineString')
+par_u=unary_union([p.buffer(1.4,join_style=2) for p in HARD])
+for p in HARD:
     if p.area>20 and not p.within(box_.buffer(1)):
         r=list(p.buffer(1.4,join_style=2).simplify(.2).exterior.coords)
         if urban.intersects(p):road(r,.8,3)
 new=[]
 for l,w,c,n in ROADS:
-    d=unary_union([p.buffer(.9,join_style=2) for p in PARCELS if p.intersects(l) and p.area>20]) if c<=2 else None
+    d=unary_union([p.buffer(.9,join_style=2) for p in HARD if p.intersects(l) and p.area>20]) if c<=2 else None
     g=l.difference(d) if d is not None and not d.is_empty else l
     for s in pl(g,'LineString'):
         if s.length>1.5:new.append([s,w,c,n])
@@ -385,6 +415,6 @@ out=dict(city=D['city'],zones=zones,metro=metro,maglev=maglev,places=PLACES,area
  sec=[dict(d=pd(s['r']),b=[round(v) for v in Polygon(s['r'][0]).bounds],k=s['k'],a=s['a'],w=s['w'],h=s['h']) for s in SEC],
  eu=[[[v for q in o for v in q],[v for q in i for v in q]] for o,i in EU],fr=FR,roads=OUT,g=G_,
  terr=[[round(v) for v in p] for p in terrA.simplify(3).exterior.coords],regl=cr,regs=regs,towns=TINFO,sites=sites,nl=nl,piers=piers,quay=quay,
- nat={'water':''.join(map(path_,water)),'wood':''.join(map(path_,wood)),'river':lp(rl_),'stream':lp(sl_),'west':''.join(path_(q) for q in parts(westP.simplify(3))),'relief':relief,'box':[bx0,by0,f.shape[1]/S_,f.shape[0]/S_]})
+ nat={'water':''.join(map(path_,water)),'wood':''.join(map(path_,wood)),'river':lp(rl_),'stream':lp(sl_),'trail':lp(TR),'west':''.join(path_(q) for q in parts(westP.simplify(3))),'relief':relief,'box':[bx0,by0,f.shape[1]/S_,f.shape[0]/S_]})
 json.dump(out,open('data4.json','w'),ensure_ascii=False,separators=(',',':'))
 print('sectores',len(SEC),'vias',len(OUT),'grafo',len(G_),'areas',len(AREAS))
