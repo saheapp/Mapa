@@ -40,6 +40,8 @@ d['num']=num
 
 # calles de la cuadricula: numero en las residenciales, nombre en las demas
 PAIS='''Afganistán Albania Andorra Angola Argelia Argentina Armenia Austria Azerbaiyán Bahamas Bangladés Barbados Baréin Bélgica Belice Benín Bielorrusia Birmania Bolivia Botsuana Brasil Brunéi Bulgaria Burundi Bután Camboya Camerún Catar Chad Chile China Chipre Colombia Comoras Croacia Cuba Dinamarca Dominica Ecuador Egipto Eritrea Eslovaquia Eslovenia España Estonia Etiopía Filipinas Finlandia Fiyi Gabón Gambia Georgia Ghana Granada Grecia Guatemala Guinea Guyana Haití Honduras Hungría India Indonesia Irak Irán Irlanda Israel Italia Jamaica Jordania Kazajistán Kenia Kirguistán Kiribati Kuwait Laos Lesoto Letonia Líbano Liberia Libia Liechtenstein Lituania Luxemburgo Madagascar Malasia Malaui Maldivas Malí Malta Marruecos Mauricio Mauritania Moldavia Mónaco Mongolia Montenegro Mozambique Namibia Nauru Nepal Nicaragua Níger Nigeria Omán Pakistán Palaos Panamá Paraguay Perú Polonia Portugal Ruanda Rumania Rusia Samoa Senegal Serbia Seychelles Singapur Siria Somalia Sudáfrica Sudán Suecia Suiza Surinam Tailandia Tanzania Tayikistán Togo Tonga Túnez Turkmenistán Turquía Tuvalu Ucrania Uganda Uruguay Uzbekistán Vanuatu Venezuela Vietnam Yemen Yibuti Zambia Zimbabue'''.split()
+exec(open('paises.py').read())
+PAIS=[p for p in PAIS if en_nomenclator(p)]
 usados={r['n'][6:] for r in otras}
 POOL=[]
 for n in P1+P2+json.load(open('antiguos.json'))+PAIS+json.load(open('ciudades.json')):
@@ -67,6 +69,10 @@ for si,s in enumerate(d['sec']):
                 else:
                     loc='C.A.' if PC.contains(Point(x,y)) else z
                     usa[loc]=usa.get(loc,0)+1;assert usa[loc]<=len(POOL);gn[k2]='Calle '+POOL[usa[loc]-1]
+for r in d['roads']:
+    for pre in ('Calle ','Carretera '):
+        if r['n'].startswith(pre) and r['n'][len(pre):] in OF:r['n']=pre+OF[r['n'][len(pre):]]
+gn={k:(v if k.endswith('|r') else 'Calle '+OF.get(v[6:],v[6:])) for k,v in gn.items()}
 d['gn']=gn
 print('cuadricula',len(gn),usa,len(POOL))
 print('calles numeradas',len(resid),num,'con nombre',len(otras)+len(carr))
