@@ -175,7 +175,7 @@ f.forEach(i=>{const b=document.createElement('button');b.textContent=i.n;b.oncli
 // red de calles
 const N=[],id=new Map(),E=[];
 function node(p){const key=p[0]+','+p[1];let i=id.get(key);if(i===undefined){i=N.length;id.set(key,i);N.push(p);E.push([])}return i}
-function link(a,b,hw){const l=Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1])*M;E[a].push([b,l,hw]);E[b].push([a,l,hw])}
+function link(a,b,hw,v){const l=Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1])*M;E[a].push([b,l,hw,v]);E[b].push([a,l,hw,v])}
 D.st.forEach(p=>p.forEach((q,i)=>{const a=node(q);if(i)link(node(p[i-1]),a,0)}));
 const nSt=N.length;
 D.av.forEach(p=>p.forEach((q,i)=>{const a=node(q);if(i)link(node(p[i-1]),a,1);}));
@@ -187,7 +187,7 @@ const pop=()=>{const top=h[0],x=h.pop();if(h.length){let i=0;for(;;){let c=2*i+1
 while(h.length){const[t,u]=pop();if(u==to)break;if(t>dist[u])continue;for(const[v,w]of adj(u))if(t+w<dist[v]){dist[v]=t+w;prev[v]=u;push([t+w,v])}}
 if(dist[to]==1/0)return null;const path=[to];while(path[0]!=from)path.unshift(prev[path[0]]);return{t:dist[to],path}}
 const len=p=>p.reduce((a,q,i)=>i?a+Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1])*M:0,0);
-function road(a,b,speed,fast){const r=dijkstra(N.length,u=>E[u].filter(e=>fast||!e[2]).map(([v,l,hw])=>[v,l/(hw?fast:speed)*.06]),snap(a),snap(b));
+function road(a,b,speed,fast){const r=dijkstra(N.length,u=>E[u].filter(e=>fast||!e[2]).map(([v,l,hw,lim])=>[v,l/speed(lim)*.06]),snap(a),snap(b));
 if(!r)return null;const p=[[a.x,a.y],...r.path.map(i=>N[i]),[b.x,b.y]];return{t:r.t,p,m:len(p)}}
 // metro: estado = (estación, línea)
 const S=Object.keys(D.metro.s),si=new Map(S.map((n,i)=>[n,i])),L=D.metro.l.length,adj=[];
@@ -204,7 +204,7 @@ const st=r.path.slice(1,-1).map(v=>[S[v/L|0],v%L+1]),legs=[];
 st.forEach(([n,l])=>{const g=legs[legs.length-1];if(g&&g.l==l)g.s.push(n);else legs.push({l,s:[n]})});
 const ride=legs.filter(g=>g.s.length>1);if(!ride.length)return null;
 const names=ride.flatMap(g=>g.s),p=[[a.x,a.y],...names.map(n=>D.metro.s[n]),[b.x,b.y]];return{t:r.t,p,m:len(p),legs:ride,stops:names}}
-const MODES=[['A pie',(a,b)=>road(a,b,4.8,0)],['Bicicleta',(a,b)=>road(a,b,15,0)],['Autobús',(a,b)=>{const r=road(a,b,16,24);if(r)r.t+=8;return r}],['Metro',metro],['Automóvil',(a,b)=>{const r=road(a,b,30,70);if(r)r.t+=4;return r}]];
+const MODES=[['A pie',(a,b)=>road(a,b,()=>4.8,0)],['Bicicleta',(a,b)=>road(a,b,()=>15,0)],['Autobús',(a,b)=>{const r=road(a,b,v=>v*.75,1);if(r)r.t+=8;return r}],['Metro',metro],['Automóvil',(a,b)=>{const r=road(a,b,v=>v,1);if(r)r.t+=4;return r}]];
 const casing=el('path',{style:'stroke:#fff;stroke-width:9;pointer-events:none'}),rl=el('path',{style:'stroke:var(--sel);stroke-width:5;pointer-events:none'}),stopG=el('g',{});
 let routes=[],picking=false,dest=null,mode=0;
 svg.append(meG);

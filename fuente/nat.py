@@ -143,3 +143,6 @@ def _renum(items,k):
         for i,(_,sep,x) in enumerate(sorted(l,key=lambda t:t[0]),1):x[k]=f'{stem}{sep}{i}'
 _renum(d['svc'],1);_renum(d['poi'],1);_renum([y for x in d['ed'] for y in x[1]],1)
 print('eliminados svc,ed,poi',[a-len(b) for a,b in zip(_n0,(d['svc'],d['ed'],d['poi']))])
+
+exec(open('rutas.py').read())
+exec(open('farm.py').read())

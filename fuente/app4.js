@@ -1,3 +1,4 @@
+const PRADO=new Path2D(D.prado);
 const $=i=>document.getElementById(i),svg=$('m'),NS='http://www.w3.org/2000/svg';
 function el(t,a,p=svg){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
 const d=(p,z)=>'M'+p.map(q=>q.join(' ')).join('L')+(z?'Z':'');
@@ -166,6 +167,8 @@ for(let i=0;i<8;i++)for(let j=0;j<8;j++){const px=(i+.2+r()*.6)*14,py=(j+.2+r()*
 const WAT=(D.nat.water+D.nat.block).split('Z').filter(r=>r.length>2).map(r=>r.slice(1).split('L').map(q=>q.split(' ').map(Number))),EO=new Map(),euOk=e=>{let v=EO.get(e.i);if(v===undefined){v=!inWood((e.b[0]+e.b[2])/2,(e.b[1]+e.b[3])/2)&&!WAT.some(r=>r.some(([x,y])=>x>e.b[0]&&x<e.b[2]&&y>e.b[1]&&y<e.b[3]&&inPoly(x,y,e.o)));EO.set(e.i,v)}return v};
 function tileDraw(g,view,z){const px=v=>v/z;g.fillStyle='#e2e0d9';g.fillRect(view[0],view[1],view[2]-view[0],view[3]-view[1]);
 g.lineJoin=g.lineCap='round';g.fillStyle='#e2e0d9';g.fill(NAT.west);g.fillStyle='#efeee9';g.fill(NAT.terr);g.fillStyle='#f3f2ee';g.fill(NAT.city);
+g.fillStyle='#dfe9cb';g.fill(PRADO,'evenodd');g.fillStyle='#f3f2ee';for(let n=0;n<3;n++){const P=new Path2D();for(const[x,y,w,h,t]of D.campos)if(t==n&&x<view[2]&&x+w>view[0]&&y<view[3]&&y+h>view[1])P.rect(x,y,w,h);g.fillStyle=['#e6dc93','#c9da93','#ecd9a6'][n];g.fill(P)}
+if(z>=2){g.strokeStyle='#8a7a3a33';g.lineWidth=.25;g.beginPath();for(const[x,y,w,h,t]of D.campos)if(x<view[2]&&x+w>view[0]&&y<view[3]&&y+h>view[1])for(let v=y+1.2;v<y+h;v+=1.6){g.moveTo(x+.5,v);g.lineTo(x+w-.5,v)}g.stroke()}
 g.fillStyle='#b4d39b';g.fill(NAT.wood,'evenodd');
 if(z>=.55){const pt=g.createPattern(TREES,'repeat');pt.setTransform(new DOMMatrix().scale(1/14));g.fillStyle=pt;g.fill(NAT.wood,'evenodd')}
 if(z>=.12){g.strokeStyle='#8fc4e4';g.lineWidth=Math.max(.5,px(.7));g.stroke(NAT.stream)}
@@ -341,6 +344,7 @@ if(!it&&k>=3){const p=POI.find(e=>inPoly(x,y,e.q));if(p)it=items.find(i=>i.n==p.
 if(!it&&k>=4){const e=ED.find(e=>inPoly(x,y,e.q));if(e)it=items.find(i=>i.n==e.n)}
 if(!it&&k>=4){const a=AREAS.find(a=>inP(x,y,a.p)&&a.t!='air');if(a)it=items.find(i=>i.area==a);else it=buildingAt(x,y)}
 if(!it){const[w,q]=nearest(x,y,ways);if(q*s<10)it=w}
+if(!it&&k>=.8){const f=D.campos.find(([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h);if(f)it={type:'Campo de cultivo',n:`Campo de ${['maíz','soja','cereal'][f[4]]}, ${Math.round(f[2]*f[3]*.0625)} ha`,x,y,q:[[f[0],f[1]],[f[0]+f[2],f[1]],[f[0]+f[2],f[1]+f[3]],[f[0],f[1]+f[3]]]}}
 if(!it&&k>=1.3){const[w,q]=nearest(x,y,streets);if(q*s<10)it=w}
 if(!it){const a=AREAS.find(a=>inP(x,y,a.p));if(a)it=items.find(i=>i.area==a)}
 if(!it)it={type:'Punto',x,y};else if(!it.q)it={...it,x,y};
@@ -348,7 +352,7 @@ select(it)}
 
 // ---- categorias, iconos y clima
 el('linearGradient',{id:'cris',x1:0,y1:0,x2:1,y2:1},el('defs',{})).innerHTML='<stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#8b0000" stop-opacity=".22"/><stop offset="1" stop-color="#8b0000" stop-opacity=".42"/>';
-const IP={avion:'M12 3c1 0 1.500 1 1.500 2.500V10l7 4v2l-7-2v4l2 1.500V21l-3.500-1-3.500 1v-1.500l2-1.500v-4l-7 2v-2l7-4V5.500C10.500 4 11 3 12 3z',barco:'M4 15l8-3 8 3-2 5H6zM6 14V8h12v6M12 8V4M3 21h18',palacio:'M3 21h18M5 21v-9h14v9M5 12l7-7 7 7M10 21v-4h4v4M12 5V2',nota:'M9 18V5l10-2v12M9 18a3 2.500 0 11-6 0 3 2.500 0 016 0zM19 15a3 2.500 0 11-6 0 3 2.500 0 016 0z',iglesia:'M12 2v6M9 5h6M5 21v-9l7-4 7 4v9zM10 21v-4a2 2 0 014 0v4',rest:'M7 3v7a2 2 0 004 0V3M9 3v18M17 3c-2 0-3 3-3 7h3v11',cafe:'M5 8h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM16 9h2a2 2 0 010 5h-2M6 21h10',bar:'M4 5h16l-8 9zM12 14v6M8 20h8',
+const IP={vaca:'M7 8L4 6c0 3 1 4 3 4M17 8l3-2c0 3-1 4-3 4M7 8h10l-1 8a4 4 0 01-8 0zM9 17h6M10 12v.5M14 12v.5',avion:'M12 3c1 0 1.500 1 1.500 2.500V10l7 4v2l-7-2v4l2 1.500V21l-3.500-1-3.500 1v-1.500l2-1.500v-4l-7 2v-2l7-4V5.500C10.500 4 11 3 12 3z',barco:'M4 15l8-3 8 3-2 5H6zM6 14V8h12v6M12 8V4M3 21h18',palacio:'M3 21h18M5 21v-9h14v9M5 12l7-7 7 7M10 21v-4h4v4M12 5V2',nota:'M9 18V5l10-2v12M9 18a3 2.500 0 11-6 0 3 2.500 0 016 0zM19 15a3 2.500 0 11-6 0 3 2.500 0 016 0z',iglesia:'M12 2v6M9 5h6M5 21v-9l7-4 7 4v9zM10 21v-4a2 2 0 014 0v4',rest:'M7 3v7a2 2 0 004 0V3M9 3v18M17 3c-2 0-3 3-3 7h3v11',cafe:'M5 8h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM16 9h2a2 2 0 010 5h-2M6 21h10',bar:'M4 5h16l-8 9zM12 14v6M8 20h8',
 tree:'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v5',museo:'M3 9l9-5 9 5zM6 10v8M10 10v8M14 10v8M18 10v8M4 20h16',teatro:'M5 4h14v8a7 7 0 01-14 0zM8 9h2M14 9h2M9 13c2 2 4 2 6 0',cine:'M4 9h16v11H4zM4 9l2-5 14 1-1 4M9 4l2 5M14 5l2 4',libro:'M12 6c-2-2-6-2-8-1v13c2-1 6-1 8 1 2-2 6-2 8-1V5c-2-1-6-1-8 1zM12 6v13',rueda:'M12 4a7 7 0 100 14 7 7 0 000-14zM12 4v14M5 11h14M8 21l4-10 4 10',pata:'M8 9a1.500 2 0 100-.1M16 9a1.500 2 0 100-.1M12 7a1.500 2 0 100-.1M12 12c-4 2-6 7-2 7 1 0 1-1 2-1s1 1 2 1c4 0 2-5-2-7z',pez:'M3 12c4-6 11-6 14 0-3 6-10 6-14 0zM17 12l4-4v8zM7 11h.100',
 estadio:'M3 8c0-5 18-5 18 0s-18 5-18 0zM3 8v8c0 5 18 5 18 0V8M8 13v6M16 13v6',pesa:'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10',balon:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-2 5h-4l-2-5zM12 3v5M16 11l5-1M14 16l3 4M10 16l-3 4M8 11l-5-1',ola:'M3 17c3 3 6-3 9 0s6-3 9 0M9 14V6a2 2 0 014 0M15 14V6a2 2 0 014 0M9 9h6',
 cesta:'M4 9h16l-2 11H6zM8 9l4-6 4 6M10 13v4M14 13v4',tienda:'M4 10v10h16V10M3 10l2-6h14l2 6c0 3-4 3-4.500 0 0 3-4 3-4.500 0 0 3-4 3-4.500 0C7 13 3 13 3 10zM9 20v-5h6v5',bolsa:'M5 8h14l-1 13H6zM9 10V6a3 3 0 016 0v4',
@@ -368,6 +372,7 @@ const GRUPOS=[['Comida y bebida',[['Restaurantes','rest',p=>p.t=='Restaurante'],
 ['Educación',[['Institutos','birrete',p=>p.t=='ed'],['Preparación Escolar','birrete',p=>p.t=='ed'&&p.lv==0],['Educación Básica','birrete',p=>p.t=='ed'&&p.lv==1],['Preparatoria','birrete',p=>p.t=='ed'&&p.lv==2],['Superior','birrete',p=>p.t=='ed'&&p.lv==3],['Universal','birrete',p=>p.t=='ed'&&p.lv==4]]],
 ['Seguridad',[['Comisarías','poli',p=>p.t=='p'],['Bomberos','fuego',p=>p.t=='b']]],
 ['Gobierno',[['Casa de Gobierno y palacios','palacio',p=>p.t=='Palacio'],['Secord y ministerios','gob',gobf(/^(Secord|Ministerio)/)],['Comité, Corte y tribunales','balanza',p=>p.t=='Tribunal'||gobf(/^(Comité|Corte)/)(p)],['Registro Civil','id',p=>p.t=='Registro Civil'],['Secretarías y sedes','oficina',gobf(/^(Secretaría|Congreso|Presidencia|ONP|ONS|Organización|Instituto Nacional)/)],['Embajadas','mundo',gobf(/^Embajada/)]]],
+['Campo',[['Granjas y establos','vaca',p=>/^(Granja|Establo)/.test(p.t)]]],
 ['Otros',[['Armerías','mira',p=>p.t=='Armería de la SGKR'],['Campos de tiro','mira',p=>p.t=='Campo de tiro'],['Prisiones','candado',p=>p.t=='Prisión'],['Bases militares','estrella',p=>p.t=='Base militar'],['Cementerios','tumba',p=>p.t=='Cementerio'],['Plantas de agua y energía','rayo',p=>p.t.startsWith('Planta')]]]];
 const SUB=GRUPOS.flatMap(g=>g[1]);
 const BYN=new Map(items.map(i=>[i.n,i]));
