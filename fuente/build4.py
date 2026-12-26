@@ -255,6 +255,10 @@ for i,(n,(c,ps,xy)) in enumerate(R.items()):
         elif v==1:p=blob(pc_,48,48,pn);troad(p,[(pc_[0]-90,pc_[1]),(pc_[0]+90,pc_[1])],1.2,1);troad(p,[(pc_[0],pc_[1]-90),(pc_[0],pc_[1]+90)],1.2,1);k_,an,w,h='sub',0,5,5
         elif v==2:p=blob(pc_,55,45,pn);troad(p,circ(pc_,16),1,2);troad(p,[(pc_[0]-90,pc_[1]+16),(pc_[0]+90,pc_[1]+16)],1.2,1);plaza(pc_,7);k_,an,w,h='sub',-.2,6,6
         else:p=blob(pc_,52,40,pn,-35);troad(p,curva([(pc_[0]-80,pc_[1]-25),(pc_[0],pc_[1]+6),(pc_[0]+80,pc_[1]+2)]),1.2,1);k_,an,w,h='sub',-.6,4.5,9
+        p=shapely.affinity.scale(p,1.7,1.7,origin=tuple(pc_))
+        otros=[t[1] for t in TOWNS]
+        if otros:p=max(pl(p.difference(unary_union(otros).buffer(3))),key=lambda g:g.area)
+        print('poblado',pn,round(p.area))
         town(pn,'pob',p,pc_,k_,an,w,h)
 # ================= carreteras y autopistas =================
 towns_u=unary_union([t[1] for t in TOWNS]);urban=unary_union([city,towns_u])

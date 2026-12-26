@@ -110,6 +110,20 @@ for nm,i in zip(EMB,emb):pinned('Embajada de '+{'Unión Soviética':'la Unión S
 gob=next(p for p in d['places'] if p['n'].startswith('Casa de Gobierno'))
 for nm in ['Comité Interestatal','Corte Legal']:
     i=near((gob['x'],gob['y']),1)[0];pinned(nm,i,21);print(nm,round(math.dist(cells[i][0],(gob['x'],gob['y']))*25),'m')
+# instituciones de gobierno (Constitucion art. 16, Potestad Publica, Servicios publicos, Sistema Electoral)
+def sede(nombre,centro,radio):
+    pool=[i for i in range(len(cells)) if i not in taken and math.dist(cells[i][0],centro)<radio and not DIP.contains(Point(cells[i][0]))]
+    ya=[(x['x'],x['y']) for x in d['areas'] if x.get('gob')]
+    i=max(R.sample(pool,min(60,len(pool))),key=lambda i:min([math.dist(cells[i][0],p) for p in ya] or [0]))
+    taken.add(i);pinned(nombre,i,21);d['areas'][-1]['gob']=1
+MIN=['Defensa y Guerra','Finanzas y Crédito','Infraestructura','Salud e Investigación','Educación y Cultura','Trabajo','Ambiente y Agricultura','Energía','Justicia','Turismo']
+cg=(gob['x'],gob['y'])
+for n in ['Secord']+['Ministerio de '+m for m in MIN]+['Instituto Nacional Electoral','Organización Nacional General de Servicios','ONP Nacional','ONP Judicial','ONP Informática']:sede(n,cg,110)
+j=spread(indip,1)[0];pinned('Ministerio de Relaciones Exteriores',j,21)
+T_={t['n']:(t['x'],t['y']) for t in d['towns']}
+for n in ['Secretaría Estatal de Or','Congreso Estatal de Or','Presidencia del Distrito de Orma','Secretaría Metropolitana de Orma','ONP Estatal de Or','ONS Estatal de Or']:sede(n,T_['Orma'],75)
+for c_ in ['Gormeros','Seneca']:sede('Secretaría Metropolitana de '+c_,T_[c_],30)
+for r_ in ['Ormavostokan','Kravi','Tlomebris','Sälbell']:sede('Secretaría Regional de '+r_,T_[r_],30)
 # servicios
 city=prep(Polygon(d['city']).buffer(0))
 towns=d['towns']
@@ -168,15 +182,16 @@ ed=[];num={}
 for g in ['C.A.','Orma','Gormeros','Seneca']+pobs:
     t=next((t for t in towns if t['n']==g),None)
     kind=g if g=='C.A.' else 'capital' if g=='Orma' else 'principal' if t['t']=='city' else t['t']
-    L_=lista(NUM[kind]);R.shuffle(L_)
+    L_=lista(NUM[kind])
+    bloques=[[x] for x in L_];R.shuffle(bloques)  # un instituto por manzana
     lugar='la Ciudad Autónoma de Or' if g=='C.A.' else region.get(g,g)
-    pool=sorted((i for i in grp.get(g,[]) if i not in taken),key=morton);nb=math.ceil(len(L_)/4)
+    pool=sorted((i for i in grp.get(g,[]) if i not in taken),key=morton);nb=len(bloques)
     assert len(pool)>=nb,(g,len(pool),nb)
     step=len(pool)/nb
     sel_=[pool[int(k*step+R.random()*step*.8)] for k in range(nb)];taken.update(sel_)
     for k,i in enumerate(sel_):
         items_=[]
-        for lv,v in L_[4*k:4*k+4]:
+        for lv,v in bloques[k]:
             nom=' '.join(x for x in ['Instituto',v,NIV[lv],'de',lugar] if x)
             num[nom]=num.get(nom,0)+1;items_.append([lv,f'{nom}, n.º {num[nom]}'])
         ed.append([cells[i][1],items_])
@@ -188,6 +203,8 @@ d['ed']=ed
 UNI='Instituto Gubernamental Universal de la Ciudad Autónoma de Or'
 for x in d['areas']+d['places']:
     if x['n']=='Universidad de Or':x['n']=UNI
+import random
+exec(open('poi.py').read())
 from collections import Counter
 cnt=Counter((where((s[2],s[3])),s[0]) for s in svc)
 for g in quota:print(g,[cnt[(g,k)] for k in 'hpbe'])
