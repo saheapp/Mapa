@@ -211,4 +211,5 @@ for g in quota:print(g,[cnt[(g,k)] for k in 'hpbe'])
 d['svc']=svc
 exec(open('calles.py').read())
 d['dip']=[[round(x,1),round(y,1)] for x,y in DIP.exterior.coords]
+exec(open('nat.py').read())
 json.dump(d,open('data4s.json','w'),ensure_ascii=False,separators=(',',':'))
