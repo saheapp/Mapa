@@ -244,6 +244,23 @@ const gName=(s,ax,i,x,y)=>D.gn[s.a+'|'+s.w+'|'+s.h+'|'+ax+'|'+i+'|'+zonaDe(x,y)+
 function stOf(x,y){const[road,dr]=nearest(x,y,streets);const s=SEC.find(s=>inRes(s,x,y));if(!s)return road.n;
 const c=Math.cos(s.a),q=Math.sin(s.a),u=x*c+y*q,v=-x*q+y*c,iu=Math.round(u/s.w),iv=Math.round(v/s.h),du=Math.abs(u-iu*s.w),dv=Math.abs(v-iv*s.h);
 if(dr<=Math.min(du,dv))return road.n;const n=gName(s,du<dv?0:1,du<dv?iu:iv,x,y);return n||road.n}
+// direccion y codigo postal: Estado-localidad-calle (C.A. de Or = 00; Estado de Or = 08)
+const LOCS=['Orma',...D.towns.map(t=>t.n).filter(n=>n!='Orma').sort((a,b)=>a.localeCompare(b,'es'))];
+const locDe=(x,y)=>{if(zoneAt(x,y))return{cp:'00-1',z:D.zones.map(z=>z.n)};const n=zonaDe(x,y);return{cp:'08-'+(LOCS.indexOf(n)+1),z:[n]}};
+const CPM=new Map();
+function cpDe(st,x,y){const L=locDe(x,y);let m=CPM.get(L.cp);if(!m){const names=new Set(streets.concat(ways).map(r=>r.n));for(const k_ in D.gn)if(L.z.includes(k_.split('|')[5]))names.add(D.gn[k_]);
+let seed=[...L.cp].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
+const c=[];for(let i=1000;i<10000;i++)c.push(i);for(let i=c.length-1;i>0;i--){const j=rnd()*(i+1)|0;[c[i],c[j]]=[c[j],c[i]]}
+CPM.set(L.cp,m=new Map([...names].sort().map((n,i)=>[n,c[i%c.length]])))}
+return m.has(st)?L.cp+'-'+m.get(st):null}
+function dirDe(o){const{x,y}=o,P=o.q||o.area?.p||[[x,y]];const s=SEC.find(s=>inRes(s,x,y));
+if(s){const c=Math.cos(s.a),q=Math.sin(s.a),U=P.map(([a,b])=>a*c+b*q),V=P.map(([a,b])=>-a*q+b*c),rng=(W,d)=>{const lo=Math.floor(Math.min(...W)/d),hi=Math.ceil(Math.max(...W)/d);return[lo,hi>lo?hi:lo+1]},
+I=rng(U,s.w),J=rng(V,s.h),tall=(J[1]-J[0])*s.h>=(I[1]-I[0])*s.w,ax=tall?0:1,u=tall?x*c+y*q:-x*q+y*c,d=tall?s.w:s.h,F=tall?I:J,C=tall?J:I,
+ord=Math.abs(u-F[0]*d)<=Math.abs(u-F[1]*d)?F:[F[1],F[0]],front=gName(s,ax,ord[0],x,y)||gName(s,ax,ord[1],x,y),cr=[...new Set(C.map(i=>gName(s,1-ax,i,x,y)).filter(n=>n&&n!=front))];
+if(front)return{st:front,txt:front+(cr.length>1?`, entre ${cr[0]} y ${cr[1]}`:cr.length?`, esquina ${cr[0]}`:'')}}
+const near=[];for(const r of streets){const[,dd]=nearest(x,y,[r]);if(dd<30)near.push([dd,r.n])}near.sort((a,b)=>a[0]-b[0]);const N=[...new Set(near.map(e=>e[1]))];
+if(!N.length){const[r]=nearest(x,y,streets);return{st:r.n,txt:'Cerca de '+r.n}}
+return{st:N[0],txt:N[0]+(N.length>2?`, cerca de ${N[1]} y ${N[2]}`:N.length>1?`, cerca de ${N[1]}`:'')}}
 // rotulos de la cuadricula, solo de muy cerca
 function gridLabels(g,W,H,s){if(s<9)return;const X0=cx-W/2/s,Y0=cy-H/2/s,X1=cx+W/2/s,Y1=cy+H/2/s,hechos=[];
 g.save();g.setTransform(DPR,0,0,DPR,0,0);g.font='600 11px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#fff';g.fillStyle='#5c5866';
@@ -295,7 +312,8 @@ const m=[100,200,500,1000,2000,5000,10000,20000,50000].find(v=>v/M*s>50)||50000,
 function panel(){const o=sel||me,x=o.x,y=o.y;const top=$('top');top.textContent='';
 const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;top.append(e)};
 const street=sel&&(['Calle','Avenida','Bulevar','Carretera','Autopista'].includes(sel.type))?sel.n:stOf(x,y);
-add('b',sel?(sel.n||'Punto del mapa'):'Tu ubicación');add('div',sel&&sel.n==street?sel.type:street);add('div',where(x,y));add('small',coord(x,y));
+const via=sel&&sel.n==street,dir=via?{st:street,txt:sel.type}:dirDe(o),cp=cpDe(dir.st,x,y);
+add('b',sel?(sel.n||'Punto del mapa'):'Tu ubicación');add('div',dir.txt);add('div',where(x,y));add('small',(cp?'C.P. '+cp+' · ':'')+coord(x,y));
 clima(x,y);$('sh').hidden=!sel;dial()}
 function dial(){if($('dial').hidden)return;let a=0,t='Norte arriba';if(sel){a=(Math.atan2(sel.x-me.x,me.y-sel.y)*180/Math.PI+360)%360;t=`${Math.round(a)}° · ${['N','NE','E','SE','S','SO','O','NO'][Math.round(a/45)%8]} · ${fmt(Math.hypot(sel.x-me.x,sel.y-me.y)*M)}`}
 $('dial').innerHTML=`<svg width="74" height="74" viewBox="-37 -37 74 74"><circle r="34" fill="#fff8" stroke="#1f1835" stroke-width="2"/><text y="-21" text-anchor="middle" font-size="12" font-weight="700">N</text><path transform="rotate(${a})" d="M0-18L7 12L0 7L-7 12Z" fill="#8b0000"/></svg><br>${t}`}
