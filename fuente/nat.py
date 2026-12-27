@@ -71,7 +71,7 @@ for p in _pl(_PKS):
         if l.length>6:_new.append({'n':f'Circuito del Parque de {z}','w':1.1,'c':3,'p':[[round(x,1),round(y,1)] for x,y in l.simplify(.5).coords]})
 _bq=_wd.buffer(-1.3);_new2=[];_nb=0
 for r in _new:
-    if len(r['p'])>1 and r['c'] in(1,2,3) and LineString(r['p']).intersection(_bq).length>3:
+    if len(r['p'])>1 and r['c']==3 and LineString(r['p']).intersection(_bq).length>3:   # avenidas y bulevares cruzan el bosque
         _nb+=1
         for l in _ln(LineString(r['p']).difference(_bq)):
             l=_recorta(l,r['c'])

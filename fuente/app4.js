@@ -203,7 +203,7 @@ if(z>=.9)for(const s of STS){if(s.x<view[0]-40/z||s.x>view[2]+40/z||s.y<view[1]-
 if(z>=2.8){g.font=`600 ${px(9.5)}px system-ui`;g.textAlign='center';g.lineWidth=px(3);g.strokeStyle='#fff';g.strokeText(s.n,s.x,s.y-px(7));g.fillStyle='#35333c';g.fillText(s.n,s.x,s.y-px(7))}}}
 g.lineWidth=px(1);g.strokeStyle='#aaa6b4';g.setLineDash([px(3),px(5)]);D.zones.forEach(q=>g.stroke(poly(q.p)));g.strokeStyle='#6d6485';g.setLineDash([px(6),px(5)]);D.regl.forEach(q=>g.stroke(poly(q,0)));
 g.strokeStyle='#4a4458';g.lineWidth=px(2);g.setLineDash([px(12),px(6)]);g.stroke(NAT.terr);g.lineWidth=px(1.6);g.stroke(NAT.city);g.setLineDash([]);
-if(z>=1.6){g.textAlign='center';g.font=`600 ${px(10)}px system-ui`;for(const r of vis){if(r.c==4||(r.c>1&&z<4))continue;const p=r.p,i=p.length>>1;if(i<1)continue;const[a,b]=p[i-1],[c,e]=p[i];if(PREC.some(q=>Math.abs((a+c)/2-q.x)<22&&Math.abs((b+e)/2-q.y)<22))continue;let an=Math.atan2(e-b,c-a);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;if(tapa((a+c)/2,(b+e)/2,an,px(r.n.length*2.8)))continue;g.save();g.translate((a+c)/2,(b+e)/2);g.rotate(an);g.lineWidth=px(3);g.strokeStyle='#fff';g.strokeText(r.n,0,px(3.5));g.fillStyle='#55535c';g.fillText(r.n,0,px(3.5));g.restore()}}}
+if(z>=1.6){g.textAlign='center';g.font=`600 ${px(10)}px system-ui`;for(const r of vis){if(r.c==4||(r.c>1&&z<4))continue;const p=r.p,i=p.length>>1;if(i<1)continue;const[a,b]=p[i-1],[c,e]=p[i];if(PREC.some(q=>Math.abs((a+c)/2-q.x)<22&&Math.abs((b+e)/2-q.y)<22))continue;let an=Math.atan2(e-b,c-a);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;if(r.c>2&&tapa((a+c)/2,(b+e)/2,an,px(r.n.length*2.8)))continue;g.save();g.translate((a+c)/2,(b+e)/2);g.rotate(an);g.lineWidth=px(3);g.strokeStyle='#fff';g.strokeText(r.n,0,px(3.5));g.fillStyle='#55535c';g.fillText(r.n,0,px(3.5));g.restore()}}}
 // ---- teselas en memoria
 const TS=384,cache=new Map(),DPR=Math.min(2,devicePixelRatio||1);let queue=[],busy=0;
 function render(t){const c=document.createElement('canvas');c.width=c.height=TS*DPR;const g=c.getContext('2d'),z=2**t.l,W=TS/z,f=z*DPR;g.setTransform(f,0,0,f,-t.i*W*f,-t.j*W*f);tileDraw(g,[t.i*W,t.j*W,(t.i+1)*W,(t.j+1)*W],z);return c}
@@ -266,7 +266,8 @@ if(!N.length){const[r]=nearest(x,y,streets);return{st:r.n,txt:'Cerca de '+r.n}}
 return{st:N[0],txt:N[0]+(N.length>2?`, cerca de ${N[1]} y ${N[2]}`:N.length>1?`, cerca de ${N[1]}`:'')}}
 // sin rotulos de calle sobre parques, bosques ni recintos
 const HIT=document.createElement('canvas').getContext('2d');
-const verde=(x,y)=>HIT.isPointInPath(NAT.park,x,y,'evenodd')||HIT.isPointInPath(NAT.wood,x,y,'evenodd')||AREAS.some(a=>x>=a.b[0]&&x<=a.b[2]&&y>=a.b[1]&&y<=a.b[3]&&HIT.isPointInPath(a.path,x,y));
+const TAPAS=[NAT.park,NAT.wood,NAT.water,NAT.lago,NAT.mal,P2(D.nat.block)];
+const verde=(x,y)=>TAPAS.some(p=>HIT.isPointInPath(p,x,y,'evenodd'))||AREAS.some(a=>x>=a.b[0]&&x<=a.b[2]&&y>=a.b[1]&&y<=a.b[3]&&HIT.isPointInPath(a.path,x,y));
 const tapa=(x,y,ang,m)=>[-1,-.5,0,.5,1].some(t=>verde(x+Math.cos(ang)*m*t,y+Math.sin(ang)*m*t));
 // rotulos de la cuadricula, solo de muy cerca
 function gridLabels(g,W,H,s){if(s<9)return;const X0=cx-W/2/s,Y0=cy-H/2/s,X1=cx+W/2/s,Y1=cy+H/2/s,hechos=[];
