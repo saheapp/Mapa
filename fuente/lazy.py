@@ -2,6 +2,7 @@
 import json,re,os,hashlib
 from shapely.geometry import Polygon,Point,box
 d=json.load(open('data5.json'))
+from relleno import relleno;relleno(d)
 from nativos import nativos;nativos(d)
 Z={k:Polygon(d[v]).buffer(0) for k,v in (('ca','ca'),('orma','terr'),('voran','terr2'),('seldas','terr3'),('koral','terr4'),('tivand','terr5'),('nostra','terr6'),('dervin','terr7'),('lora','terr8'))}
 def de(x,y):
