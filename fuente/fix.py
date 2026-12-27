@@ -90,4 +90,11 @@ for k in sorted(d['gn']):
     nom=next((x for x in POOL if x not in usados.setdefault(z,set())),None)
     if nom:usados[z].add(nom);d['gn'][k]='Calle '+nom;n+=1
 print('calles con nombre nuevo',n)
+CATALOGO={'Spardt de Mirasol':('Spardt Mirasol','stad'),'Spardt de Siriuros':('Spardt Siriuros','track'),'Spardt de Eries':('Spardt Luckran','stad'),'Spardt de Imuris':('Hlebilion Imuris','arena')}
+for k_ in('areas','places'):
+    for a_ in d[k_]:
+        v_=CATALOGO.get(a_['n'].replace('\u200b',''))
+        if v_:
+            a_['n']=v_[0]
+            if k_=='areas':a_['t']=v_[1]
 json.dump(d,open('data5.json','w'),ensure_ascii=False,separators=(',',':'))
