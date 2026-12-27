@@ -357,14 +357,14 @@ const hl=path(svg,'stroke:var(--sel);stroke-opacity:.38;stroke-width:10',''),ml=
 // ---- marcas de sitios y rotulos
 const labels=[];
 function lab(x,y,t,px,min,w=600,col='#444'){const e=el('text',{x,y,fill:col,'font-weight':w});e.textContent=t;const l={e,px,min};labels.push(l);return l}
-const townDots=D.towns.map(t=>{const c=el('circle',{cx:t.x,cy:t.y,fill:'#fff',stroke:'#4a4458','stroke-width':2,'vector-effect':'non-scaling-stroke'});const big=t.t=='city',l=lab(t.x,t.y,big?t.n.toUpperCase():t.n,big?14:12,big?0:t.t=='reg'?.2:.4,big?800:700,'#1d1d1b');l.pr=big?6:t.t=='reg'?4:2;l.dy=big?18:15;l.max=3;return{c,t}});
+const townDots=D.towns.map(t=>{const c=el('circle',{cx:t.x,cy:t.y,fill:'#fff',stroke:'#4a4458','stroke-width':2,'vector-effect':'non-scaling-stroke'});const big=t.t=='city',l=lab(t.x,t.y,big?t.n.toUpperCase():t.n,big?14:12,big?0:t.t=='reg'?.2:.4,big?800:700,'#1d1d1b');l.pr=big?6:t.t=='reg'?4:2;l.city=big;l.dy=big?18:15;l.max=3;return{c,t}});
 const siteM=D.sites.map(s=>{const g=el('g',{});el('path',{d:'M0 -6l6 6l-6 6l-6 -6z',style:'fill:#9a5b2e;stroke:#fff;stroke-width:1.5'},g);const l=lab(s[0],s[1],s[2],11,.45,700,'#7a431c');l.dy=16;l.pr=1.5;return{g,s}});
 lab(D.dip.reduce((a,p)=>a+p[0],0)/D.dip.length,D.dip.reduce((a,p)=>a+p[1],0)/D.dip.length-14,'ZONA DIPLOMÁTICA',12,1,700,'#7a6a3a').pr=4;
 D.nl.forEach(([x,y,n,m,t])=>lab(x,y,n,12,m,600,'#2a6d96').pr=3);
 {const M_={};for(const r of D.regs){const p=r.p;let A=0,X=0,Y=0;for(let k=0;k<p.length;k++){const[x0,y0]=p[k],[x1,y1]=p[(k+1)%p.length],c=x0*y1-x1*y0;A+=c;X+=(x0+x1)*c;Y+=(y0+y1)*c}if(A&&(!M_[r.n]||Math.abs(A)>M_[r.n][0]))M_[r.n]=[Math.abs(A),X/(3*A),Y/(3*A)]}
 for(const[n,[,x,y]]of Object.entries(M_)){const l=lab(x,y,n.toUpperCase(),11,n.startsWith('Ciudad')?.18:.03,700,'#6d6485');l.max=1;l.pr=2.5}}
 D.zones.forEach(z=>{const l=lab(z.l[0],z.l[1],z.n.toUpperCase(),12,.6,700,'#8a8696');l.pr=3;l.max=6});
-lab(345,975,'C.A. DE OR',13,0,800,'#4a4458').pr=5;labels[labels.length-1].max=.6;
+lab(345,975,'C.A. DE OR',13,0,800,'#4a4458').pr=5;labels[labels.length-1].max=.6;labels[labels.length-1].capital=true;
 lab(-300,1900,'MIRAVIA',13,0,600,'#77756e').pr=1;
 AREAS.forEach(a=>{if(a.n.startsWith('Parque empresarial')||a.n.startsWith('Parque industrial'))return void lab(a.x,a.y,a.n,11,2,700,'#4f4a63');if(a.n.startsWith('Parque'))lab(a.x,a.y,a.n,11,3,600,'#3f6b33')});
 D.plazas.forEach(p=>{if(p[3])lab(p[0],p[1]-p[2]-2,p[3],11,3,700,'#3b3846')});
@@ -382,9 +382,9 @@ let cx=880,cy=960,k=4.6,base=1,sel=null,measure=false,pts=[];
 let pending=0;function draw(){if(!pending)pending=requestAnimationFrame(()=>{pending=0;paint()})}
 function paint(){const W=svg.clientWidth,H=svg.clientHeight,s=base*k;
 svg.setAttribute('viewBox',`${cx-W/2/s} ${cy-H/2/s} ${W/s} ${H/s}`);composite();
-const used=[];[...labels].sort((a,b)=>(b.pr||0)-(a.pr||0)).forEach(l=>{let on=k>=l.min&&k<(l.max||99);if(on){const x=(+l.e.getAttribute('x')-cx)*s,y=(+l.e.getAttribute('y')-cy)*s+(l.dy||0),w=l.e.textContent.length*l.px*.32+4,h=l.px*.65,r=[x-w,y-h,x+w,y+h*.6];on=Math.abs(x)<W&&Math.abs(y)<H&&!used.some(u=>r[0]<u[2]&&r[2]>u[0]&&r[1]<u[3]&&r[3]>u[1]);if(on)used.push(r)}l.e.style.display=on?'':'none';if(on){l.e.style.fontSize=l.px/s+'px';l.e.setAttribute('transform',`translate(0 ${(l.dy||0)/s})`)}});
+const used=[];[...labels].sort((a,b)=>(b.pr||0)-(a.pr||0)).forEach(l=>{let on=k>=l.min&&k<(l.max||99)&&(s>=.07||l.capital||(l.city&&s>=.04));if(on){const x=(+l.e.getAttribute('x')-cx)*s,y=(+l.e.getAttribute('y')-cy)*s+(l.dy||0),w=l.e.textContent.length*l.px*.32+4,h=l.px*.65,r=[x-w,y-h,x+w,y+h*.6];on=Math.abs(x)<W&&Math.abs(y)<H&&!used.some(u=>r[0]<u[2]&&r[2]>u[0]&&r[1]<u[3]&&r[3]>u[1]);if(on)used.push(r)}l.e.style.display=on?'':'none';if(on){l.e.style.fontSize=l.px/s+'px';l.e.setAttribute('transform',`translate(0 ${(l.dy||0)/s})`)}});
 pins.forEach(a=>{a.style.display=k>=a.min?'':'none';a.setAttribute('transform',`translate(${a.p.x} ${a.p.y}) scale(${1/s})`)});
-townDots.forEach(({c,t})=>{c.style.display=k<2?'':'none';c.setAttribute('r',(t.t=='city'?6:t.t=='reg'?4.5:3)/s)});
+townDots.forEach(({c,t})=>{c.style.display=k<2?'':'none';c.setAttribute('r',(t.t=='city'?6:t.t=='reg'?4.5:3)*(s<.04?.7:1)/s)});
 siteM.forEach(({g,s:q})=>{g.style.display=k>=.3?'':'none';g.setAttribute('transform',`translate(${q[0]} ${q[1]}) scale(${1/s})`)});
 palT.forEach(({e,p})=>{e.style.display=k>=15?'':'none';e.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${1/s})`)});
 meG.setAttribute('transform',`translate(${me.x} ${me.y}) scale(${1/s})`);
