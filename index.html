@@ -269,7 +269,7 @@ if(z>=.9)for(const s of STS){if(s.x<view[0]-40/z||s.x>view[2]+40/z||s.y<view[1]-
 if(z>=2.8){g.font=`600 ${px(9.5)}px system-ui`;g.textAlign='center';g.lineWidth=px(3);g.strokeStyle='#fff';g.strokeText(s.n,s.x,s.y-px(7));g.fillStyle='#35333c';g.fillText(s.n,s.x,s.y-px(7))}}}
 g.lineWidth=px(1);g.strokeStyle='#aaa6b4';g.setLineDash([px(3),px(5)]);D.zones.forEach(q=>g.stroke(poly(q.p)));g.strokeStyle='#6d6485';g.setLineDash([px(6),px(5)]);D.regl.forEach(q=>g.stroke(poly(q,0)));
 g.strokeStyle='#4a4458';g.lineWidth=px(2);g.setLineDash([px(12),px(6)]);g.stroke(NAT.terr);g.lineWidth=px(1.6);g.stroke(NAT.city);g.setLineDash([]);
-if(z>=1.6){g.textAlign='center';g.font=`600 ${px(10)}px system-ui`;for(const r of vis){if(r.c==4||(r.c>1&&z<4))continue;const p=r.p,i=p.length>>1;if(i<1)continue;const[a,b]=p[i-1],[c,e]=p[i];if(PREC.some(q=>Math.abs((a+c)/2-q.x)<22&&Math.abs((b+e)/2-q.y)<22))continue;let an=Math.atan2(e-b,c-a);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;g.save();g.translate((a+c)/2,(b+e)/2);g.rotate(an);g.lineWidth=px(3);g.strokeStyle='#fff';g.strokeText(r.n,0,px(3.5));g.fillStyle='#55535c';g.fillText(r.n,0,px(3.5));g.restore()}}}
+if(z>=1.6){g.textAlign='center';g.font=`600 ${px(10)}px system-ui`;for(const r of vis){if(r.c==4||(r.c>1&&z<4))continue;const p=r.p,i=p.length>>1;if(i<1)continue;const[a,b]=p[i-1],[c,e]=p[i];if(PREC.some(q=>Math.abs((a+c)/2-q.x)<22&&Math.abs((b+e)/2-q.y)<22))continue;let an=Math.atan2(e-b,c-a);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;if(tapa((a+c)/2,(b+e)/2,an,px(r.n.length*2.8)))continue;g.save();g.translate((a+c)/2,(b+e)/2);g.rotate(an);g.lineWidth=px(3);g.strokeStyle='#fff';g.strokeText(r.n,0,px(3.5));g.fillStyle='#55535c';g.fillText(r.n,0,px(3.5));g.restore()}}}
 // ---- teselas en memoria
 const TS=384,cache=new Map(),DPR=Math.min(2,devicePixelRatio||1);let queue=[],busy=0;
 function render(t){const c=document.createElement('canvas');c.width=c.height=TS*DPR;const g=c.getContext('2d'),z=2**t.l,W=TS/z,f=z*DPR;g.setTransform(f,0,0,f,-t.i*W*f,-t.j*W*f);tileDraw(g,[t.i*W,t.j*W,(t.i+1)*W,(t.j+1)*W],z);return c}
@@ -330,6 +330,10 @@ if(front)return{st:front,txt:front+(cr.length>1?`, entre ${cr[0]} y ${cr[1]}`:cr
 const near=[];for(const r of streets){const[,dd]=nearest(x,y,[r]);if(dd<30)near.push([dd,r.n])}near.sort((a,b)=>a[0]-b[0]);const N=[...new Set(near.map(e=>e[1]))];
 if(!N.length){const[r]=nearest(x,y,streets);return{st:r.n,txt:'Cerca de '+r.n}}
 return{st:N[0],txt:N[0]+(N.length>2?`, cerca de ${N[1]} y ${N[2]}`:N.length>1?`, cerca de ${N[1]}`:'')}}
+// sin rotulos de calle sobre parques, bosques ni recintos
+const HIT=document.createElement('canvas').getContext('2d');
+const verde=(x,y)=>HIT.isPointInPath(NAT.park,x,y,'evenodd')||HIT.isPointInPath(NAT.wood,x,y,'evenodd')||AREAS.some(a=>x>=a.b[0]&&x<=a.b[2]&&y>=a.b[1]&&y<=a.b[3]&&HIT.isPointInPath(a.path,x,y));
+const tapa=(x,y,ang,m)=>[-1,-.5,0,.5,1].some(t=>verde(x+Math.cos(ang)*m*t,y+Math.sin(ang)*m*t));
 // rotulos de la cuadricula, solo de muy cerca
 function gridLabels(g,W,H,s){if(s<9)return;const X0=cx-W/2/s,Y0=cy-H/2/s,X1=cx+W/2/s,Y1=cy+H/2/s,hechos=[];
 g.save();g.setTransform(DPR,0,0,DPR,0,0);g.font='600 11px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#fff';g.fillStyle='#5c5866';
@@ -339,6 +343,7 @@ for(let i=Math.ceil(Math.min(...rot)/d);i<=Math.floor(Math.max(...rot)/d);i++){f
 const u=ax?t:i*d,v=ax?i*d:t,x=u*c-v*q,y=u*q+v*c;if(x<X0||x>X1||y<Y0||y>Y1||!inRes(S,x,y))continue;const n=gName(S,ax,i,x,y);if(!n)continue;
 const px=(x-X0)*s,py=(y-Y0)*s;if(hechos.some(h=>Math.hypot(h[0]-px,h[1]-py)<60))continue;hechos.push([px,py]);
 let ang=S.a+(ax?0:Math.PI/2);if(ang>Math.PI/2)ang-=Math.PI;if(ang<=-Math.PI/2)ang+=Math.PI;
+if(tapa(x,y,ang,g.measureText(n).width/2/s))continue;
 g.save();g.translate(px,py);g.rotate(ang);g.strokeText(n,0,0);g.fillText(n,0,0);g.restore()}}}}g.restore()}
 const selG=G();const bsel=path(selG,'fill:url(#cris);stroke:rgba(139,0,0,.7);stroke-width:2;pointer-events:none','');
 const hl=path(svg,'stroke:var(--sel);stroke-opacity:.38;stroke-width:10',''),ml=path(svg,'stroke:var(--sel);stroke-width:3;stroke-dasharray:7 7','');
