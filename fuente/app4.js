@@ -32,7 +32,7 @@ function hAdd(o,x0,y0,x1,y1){for(let i=Math.floor(x0/HS);i<=Math.floor(x1/HS);i+
 const hSeg=(p,hw,hr)=>{for(let n=1;n<p.length;n++){const[a,b]=p[n-1],[c,d]=p[n];hAdd({s:[a,b,c,d],hw,hr},Math.min(a,c)-hw,Math.min(b,d)-hw,Math.max(a,c)+hw,Math.max(b,d)+hw)}},hPoly=(v,eu)=>{const b=bbox(v);hAdd({v,b,eu},...b)};
 let hReady=false;
 function hBuild(){hReady=true;
-for(const r of D.roads)hSeg(r.p,r.w/2+.2,r.w/2+.1);for(const[p,w]of D.fr)hSeg(p,w/2+1.2,w/2+.1);
+for(const r of D.roads)hSeg(r.p,r.w/2+.2,r.w/2+.1);hSeg(D.maglev,1.1,1.1);for(const[p,w]of D.fr)hSeg(p,w/2+1.2,w/2+.1);
 for(const[str,hw]of[[D.nat.stream,.6],[D.nat.river,1.4]])for(const part of str.split('M'))if(part.includes('L'))hSeg(part.split('L').map(q=>q.trim().split(' ').map(Number)),hw,hw);
 for(const r of D.nat.water.split('Z'))if(r.length>2)hPoly(r.slice(1).split('L').map(q=>q.split(' ').map(Number)));
 for(const r of D.nat.block.split('Z'))if(r.length>2)hPoly(r.slice(1).split('L').map(q=>q.split(' ').map(Number)));
@@ -269,6 +269,9 @@ const HIT=document.createElement('canvas').getContext('2d');
 const TAPAS=[NAT.park,NAT.wood,NAT.water,NAT.lago,NAT.mal,P2(D.nat.block)];
 const verde=(x,y)=>TAPAS.some(p=>HIT.isPointInPath(p,x,y,'evenodd'))||AREAS.some(a=>x>=a.b[0]&&x<=a.b[2]&&y>=a.b[1]&&y<=a.b[3]&&HIT.isPointInPath(a.path,x,y));
 const tapa=(x,y,ang,m)=>[-1,-.5,0,.5,1].some(t=>verde(x+Math.cos(ang)*m*t,y+Math.sin(ang)*m*t));
+// tampoco encima de avenidas, bulevares o autopistas
+const MAYOR=ROADS.filter(r=>r.c<3);
+const enVia=(x,y,ang,m)=>[-1,0,1].some(t=>{const u=x+Math.cos(ang)*m*t,v=y+Math.sin(ang)*m*t;return MAYOR.some(r=>{const d=r.w/2+1;if(u<r.b[0]-d||u>r.b[2]+d||v<r.b[1]-d||v>r.b[3]+d)return false;return r.p.some((p,i)=>{if(!i)return false;const[a,b]=r.p[i-1],dx=p[0]-a,dy=p[1]-b,k=Math.max(0,Math.min(1,((u-a)*dx+(v-b)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(u-a-dx*k,v-b-dy*k)<d})})});
 // rotulos de la cuadricula, solo de muy cerca
 function gridLabels(g,W,H,s){if(s<9)return;const X0=cx-W/2/s,Y0=cy-H/2/s,X1=cx+W/2/s,Y1=cy+H/2/s,hechos=[];
 g.save();g.setTransform(DPR,0,0,DPR,0,0);g.font='600 11px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#fff';g.fillStyle='#5c5866';
@@ -278,7 +281,7 @@ for(let i=Math.ceil(Math.min(...rot)/d);i<=Math.floor(Math.max(...rot)/d);i++){f
 const u=ax?t:i*d,v=ax?i*d:t,x=u*c-v*q,y=u*q+v*c;if(x<X0||x>X1||y<Y0||y>Y1||!inRes(S,x,y))continue;const n=gName(S,ax,i,x,y);if(!n)continue;
 const px=(x-X0)*s,py=(y-Y0)*s;if(hechos.some(h=>Math.hypot(h[0]-px,h[1]-py)<60))continue;hechos.push([px,py]);
 let ang=S.a+(ax?0:Math.PI/2);if(ang>Math.PI/2)ang-=Math.PI;if(ang<=-Math.PI/2)ang+=Math.PI;
-if(tapa(x,y,ang,g.measureText(n).width/2/s))continue;
+if(tapa(x,y,ang,g.measureText(n).width/2/s)||enVia(x,y,ang,g.measureText(n).width/2/s))continue;
 g.save();g.translate(px,py);g.rotate(ang);g.strokeText(n,0,0);g.fillText(n,0,0);g.restore()}}}}g.restore()}
 const selG=G();const bsel=path(selG,'fill:url(#cris);stroke:rgba(139,0,0,.7);stroke-width:2;pointer-events:none','');
 const hl=path(svg,'stroke:var(--sel);stroke-opacity:.38;stroke-width:10',''),ml=path(svg,'stroke:var(--sel);stroke-width:3;stroke-dasharray:7 7','');
