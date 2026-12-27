@@ -186,6 +186,7 @@ for g in ['C.A.','Orma','Gormeros','Seneca']+pobs:
     bloques=[[x] for x in L_];R.shuffle(bloques)  # un instituto por manzana
     lugar='la Ciudad Autónoma de Or' if g=='C.A.' else region.get(g,g)
     pool=sorted((i for i in grp.get(g,[]) if i not in taken),key=morton);nb=len(bloques)
+    if len(pool)<nb and t:pool=sorted((i for i in range(len(cells)) if i not in taken and math.dist(cells[i][0],(t['x'],t['y']))<t['r']*2.5),key=morton)
     assert len(pool)>=nb,(g,len(pool),nb)
     step=len(pool)/nb
     sel_=[pool[int(k*step+R.random()*step*.8)] for k in range(nb)];taken.update(sel_)

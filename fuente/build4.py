@@ -22,6 +22,40 @@ ring=lambda p:[rn(c) for c in p.exterior.coords][:-1]
 rings=lambda p:[ring(p)]+[[rn(c) for c in i.coords][:-1] for i in p.interiors]
 ST=D['metro']['s'];old={p['n']:(p['x'],p['y']) for p in D['places']};oa={a['n']:(a['x'],a['y']) for a in D['areas']}
 zones=D['zones'];Z={z['n']:Polygon(z['p']).buffer(0) for z in zones}
+# ---------- expansion organica (usuario, 27.12) ----------
+from organico import crecer
+caT=Polygon([A2(p) for p in _O['ca']]).buffer(0)
+vias_=[L([A2(p) for p in q]) for q in list(minor)+list(maj)+[route((1,0),C[n]) for n in C]]
+ORG=(bx0,by0)
+city0=city
+# nucleo que se conserva: lineas de metro y sitios ya ubicados; el borde vuelve a crecer disparejo
+_fijo=[L([D['metro']['s'][n] for n in ln]).buffer(45) for ln in D['metro']['l']]+[Point(p['x'],p['y']).buffer(70) for p in D['places']+D['areas']]
+_nuc=unary_union([city0.buffer(-170),unary_union(_fijo).intersection(city0)])
+_nuc=max(getattr(_nuc,'geoms',[_nuc]),key=lambda p:p.area)
+city=crecer(_nuc,city0.area*1.04,vias_,WM,FM,ORG,71,limite=caT.buffer(-22).union(_nuc),s=8.0)
+city=max(getattr(city,'geoms',[city]),key=lambda p:p.area)
+D['city']=[rn(c) for c in city.exterior.coords][:-1]
+# las zonas nuevas se asignan al subdistrito mas cercano
+def repartir(total,paso):
+    g=dict(Z);resto=total.difference(unary_union(list(g.values())))
+    k=paso
+    for _ in range(60):
+        for n in g:
+            a=g[n].buffer(k).intersection(total).difference(unary_union([g[m] for m in g if m!=n]))
+            g[n]=unary_union([g[n],a]).buffer(0)
+        if total.difference(unary_union(list(g.values()))).area<200:break
+        k*=1.25
+    return {n:max(getattr(v,'geoms',[v]),key=lambda p:p.area) for n,v in g.items()}
+Z=repartir(city,12)
+for z in zones:z['p']=[rn(c) for c in Z[z['n']].simplify(.5).exterior.coords][:-1]
+Zt=repartir(caT.union(city),20)
+ZT=[dict(z,p=[rn(c) for c in Zt[z['n']].simplify(2).exterior.coords][:-1]) for z in zones]
+print('C.A. urbana',round(city0.area),'->',round(city.area),'territorio',round(caT.area))
+def semilla(c,r):return Polygon([(c[0]+math.cos(i/12*6.283)*r,c[1]+math.sin(i/12*6.283)*r) for i in range(12)])
+def mancha(base_,c,vias,seed,extra=()):
+    nucleo=unary_union([semilla(c,math.sqrt(base_.area/math.pi)*.38),*extra])
+    otros=unary_union([t[1].buffer(6) for t in TOWNS]+[caT.union(city).buffer(12)]) if True else None
+    return crecer(nucleo,base_.area*1.08,vias_+vias,WM,FM,ORG,seed,veto=otros)
 waterU=unary_union(water).buffer(0);WB=waterU.buffer(.6)
 HARD=[];ROADS=[];PARCELS=[];AREAS=[];PLACES=[];PLAZAS=[];EU=[];SEC=[]
 def road(pts,w,c,name=None):ROADS.append([L(pts),w,c,name])
@@ -153,6 +187,8 @@ for p in [(ia[0]-20,ia[1]+80),(1550,650),(1820,620)]:campus('ind',p,44,30,Z['Nun
 for k_,p in [('ind',(1550,1450)),('corp',(1200,1350)),('ind',(700,1420)),('corp',(1700,1200)),('corp',(1050,1620))]:campus(k_,p,44,30,Z['Kollebona'].intersection(city))
 campus('corp',(860,1150),24,18,Z['Poribel'])
 # ================= Distrito de Orma =================
+import zlib
+def _sd(n):return zlib.crc32(str(n).encode())
 def blob(c,rx,ry,seed,ang=0):
     q=random.Random(seed)
     p=Polygon([(c[0]+math.cos(i/22*6.283)*rx*q.uniform(.85,1.15),c[1]+math.sin(i/22*6.283)*ry*q.uniform(.85,1.15)) for i in range(22)])
@@ -197,8 +233,10 @@ for ln in OL:
     for s in ln:
         n,xy=s.split(':');x,y=map(float,xy.split(','));MS[n+'|O']=[round(v,1) for v in M_(x,y)];ids.append(n+'|O')
     MLN.append(ids)
-pj=MS['Plaz 19 Janah|O'];orma=orma.union(MultiPoint([tuple(v) for v in MS.values()]).convex_hull.buffer(22)).difference(city.buffer(10))
-orma=max(pl(orma),key=lambda g:g.area)
+pj=MS['Plaz 19 Janah|O']
+_rad=[L(curva([pj,ray(tuple(pj),a,120)[1],ray(tuple(pj),a,290)[1]])) for a in range(0,360,45)]
+_met=[L([MS[n] for n in ln]) for ln in MLN]
+orma=mancha(orma,oc,_rad,_sd('orma'),[l.buffer(20) for l in _met]+[semilla(tuple(pj),60)])
 ocore=Polygon(circ(tuple(pj),52))
 for a in range(0,360,45):troad(orma,curva([pj,ray(tuple(pj),a+rng.uniform(-6,6),120)[1],ray(tuple(pj),a+rng.uniform(-14,14),330)[1]]),1.6 if a%90==0 else 1.2,1 if a%90==0 else 2)
 troad(orma,circ(tuple(pj),52),1.6,1,'Ronda de Orma');troad(orma,circ(tuple(pj),118,10,200),1.1,2)
@@ -215,7 +253,7 @@ town('Orma','city',orma,oc,'hyb',0,4.2,7.4)
 eu_blocks(orma.intersection(ocore).difference(unary_union([l.buffer(w/2+.3) for l,w,c,n in ROADS if l.distance(Point(pj))<60]+PARCELS+[Point(pj).buffer(6.5)])),(14,28),5)
 ocore_=orma.intersection(ocore)
 # Gormeros: reticula americana girada, industria y complejo acuatico
-gc=A2(C['Gormeros']);g_=blob(gc,170,130,'gormeros',20).difference(city.buffer(10));g_=max(pl(g_),key=lambda g:g.area)
+gc=A2(C['Gormeros']);g_=mancha(blob(gc,170,130,'gormeros',20),gc,[L(ray(gc,a,230)) for a in(20,200,115,285)],_sd('gormeros'))
 a=20
 for d in (-60,0,60):troad(g_,[(gc[0]-260*math.cos(math.radians(a))-d*math.sin(math.radians(a)),gc[1]-260*math.sin(math.radians(a))+d*math.cos(math.radians(a))),(gc[0]+260*math.cos(math.radians(a))-d*math.sin(math.radians(a)),gc[1]+260*math.sin(math.radians(a))+d*math.cos(math.radians(a)))],1.6 if d==0 else 1.1,1 if d==0 else 2)
 troad(g_,[(gc[0]+95,gc[1]-200),(gc[0]-75,gc[1]+200)],1.3,2);troad(g_,[(gc[0]-90,gc[1]-200),(gc[0]-20,gc[1]+200)],1.3,2)
@@ -223,7 +261,7 @@ ARENA('Spardt Krolm',(gc[0]-50,gc[1]-45),g_,'pool',20,16);ARENA('Parque de Gorme
 campus('ind',(gc[0]+100,gc[1]+40),44,30,g_,'de Gormeros');campus('ind',(gc[0]+70,gc[1]-50),34,24,g_,'de Gormeros II')
 plaza(gc,5);town('Gormeros','city',g_,gc,'hyb',math.radians(a),4,8)
 # Seneca: ciudad jardin concentrica, parque empresarial y estadio de futbol
-sc_=A2(C['Seneca']);s_=blob(sc_,165,150,'seneca').difference(city.buffer(10));s_=max(pl(s_),key=lambda g:g.area)
+sc_=A2(C['Seneca']);s_=mancha(blob(sc_,165,150,'seneca'),sc_,[L(ray(sc_,a,230)) for a in range(15,375,60)],_sd('seneca'))
 for r,w,c in [(34,1.5,1),(70,1.1,2),(112,1.1,2)]:troad(s_,circ(sc_,r),w,c)
 for a in range(15,375,60):troad(s_,ray(sc_,a,240),1.5,1)
 plaza(sc_,9)
@@ -234,30 +272,27 @@ town('Seneca','city',s_,sc_,'garden',0,5.4,9)
 for i,(n,(c,ps,xy)) in enumerate(R.items()):
     cc=A2(c)
     if i==0:
-        p=blob(cc,100,80,n);troad(p,[(cc[0]-200,cc[1]),(cc[0]+200,cc[1])],1.4,1);troad(p,[(cc[0],cc[1]-200),(cc[0],cc[1]+200)],1.4,1);k_,an,w,h='hyb',0,5,5
+        p=mancha(blob(cc,100,80,n),cc,[],_sd(n));troad(p,[(cc[0]-200,cc[1]),(cc[0]+200,cc[1])],1.4,1);troad(p,[(cc[0],cc[1]-200),(cc[0],cc[1]+200)],1.4,1);k_,an,w,h='hyb',0,5,5
     elif i==1:
-        p=blob(cc,90,90,n)
+        p=mancha(blob(cc,90,90,n),cc,[],_sd(n))
         for a in range(0,360,60):troad(p,ray(cc,a,150),1.1,2)
         troad(p,circ(cc,30),1,2);troad(p,circ(cc,58),1,2);k_,an,w,h='garden',.5,4.5,7
     elif i==2:
-        p=blob(cc,135,52,n,-18);ux,uy=math.cos(math.radians(-18)),math.sin(math.radians(-18))
+        p=mancha(blob(cc,135,52,n,-18),cc,[],_sd(n));ux,uy=math.cos(math.radians(-18)),math.sin(math.radians(-18))
         troad(p,curva([(cc[0]-180*ux,cc[1]-180*uy),(cc[0],cc[1]+8),(cc[0]+180*ux,cc[1]+180*uy)]),1.8,1);k_,an,w,h='am',math.radians(-18),3.6,8
     else:
-        p=blob(cc,100,85,n)
+        p=mancha(blob(cc,100,85,n),cc,[],_sd(n))
         for r,a0,a1 in [(30,0,360),(55,180,360),(62,0,150)]:troad(p,circ(cc,r,a0,a1),1.1,2)
         troad(p,curva([(cc[0]-170,cc[1]+30),(cc[0]-30,cc[1]+5),(cc[0]+40,cc[1]-20),(cc[0]+170,cc[1]-10)]),1.4,1);k_,an,w,h='garden',-.3,5,8
     plaza(cc,4.5);q=find(p,(cc[0]-20,cc[1]+22),13,10,WB)
     if q:area('Parque de '+n,box(q[0]-6.5,q[1]-5,q[0]+6.5,q[1]+5),'park')
     town(n,'reg',p,cc,k_,an,w,h)
     for j,(pn,pq) in enumerate(zip(ps,xy)):
-        pc_=A2(pq);v=(i*2+j)%4
-        if v==0:p=blob(pc_,70,26,pn,25);troad(p,[(pc_[0]-90,pc_[1]-42),(pc_[0]+90,pc_[1]+42)],1.3,1);k_,an,w,h='sub',.44,4,7
-        elif v==1:p=blob(pc_,48,48,pn);troad(p,[(pc_[0]-90,pc_[1]),(pc_[0]+90,pc_[1])],1.2,1);troad(p,[(pc_[0],pc_[1]-90),(pc_[0],pc_[1]+90)],1.2,1);k_,an,w,h='sub',0,5,5
-        elif v==2:p=blob(pc_,55,45,pn);troad(p,circ(pc_,16),1,2);troad(p,[(pc_[0]-90,pc_[1]+16),(pc_[0]+90,pc_[1]+16)],1.2,1);plaza(pc_,7);k_,an,w,h='sub',-.2,6,6
-        else:p=blob(pc_,52,40,pn,-35);troad(p,curva([(pc_[0]-80,pc_[1]-25),(pc_[0],pc_[1]+6),(pc_[0]+80,pc_[1]+2)]),1.2,1);k_,an,w,h='sub',-.6,4.5,9
-        p=shapely.affinity.scale(p,1.7,1.7,origin=tuple(pc_))
-        otros=[t[1] for t in TOWNS]
-        if otros:p=max(pl(p.difference(unary_union(otros).buffer(3))),key=lambda g:g.area)
+        pc_=A2(pq);v=(i*2+j)%4;_f=2.3 if pn=='Tlemorchal' else 1.7
+        if v==0:p=mancha(shapely.affinity.scale(blob(pc_,70,26,pn,25),_f,_f,origin=tuple(pc_)),pc_,[],_sd(pn));troad(p,[(pc_[0]-90,pc_[1]-42),(pc_[0]+90,pc_[1]+42)],1.3,1);k_,an,w,h='sub',.44,4,7
+        elif v==1:p=mancha(shapely.affinity.scale(blob(pc_,48,48,pn),_f,_f,origin=tuple(pc_)),pc_,[],_sd(pn));troad(p,[(pc_[0]-90,pc_[1]),(pc_[0]+90,pc_[1])],1.2,1);troad(p,[(pc_[0],pc_[1]-90),(pc_[0],pc_[1]+90)],1.2,1);k_,an,w,h='sub',0,5,5
+        elif v==2:p=mancha(shapely.affinity.scale(blob(pc_,55,45,pn),_f,_f,origin=tuple(pc_)),pc_,[],_sd(pn));troad(p,circ(pc_,16),1,2);troad(p,[(pc_[0]-90,pc_[1]+16),(pc_[0]+90,pc_[1]+16)],1.2,1);plaza(pc_,7);k_,an,w,h='sub',-.2,6,6
+        else:p=mancha(shapely.affinity.scale(blob(pc_,52,40,pn,-35),_f,_f,origin=tuple(pc_)),pc_,[],_sd(pn));troad(p,curva([(pc_[0]-80,pc_[1]-25),(pc_[0],pc_[1]+6),(pc_[0]+80,pc_[1]+2)]),1.2,1);k_,an,w,h='sub',-.6,4.5,9
         print('poblado',pn,round(p.area))
         town(pn,'pob',p,pc_,k_,an,w,h)
 # ================= carreteras y autopistas =================
@@ -415,7 +450,7 @@ S=dict(ST);S.update(MS)
 COL=['#d62f2f','#1f6fd0','#3e9a2a','#d68a00','#7a4fd6','#119a7a','#d64082','#e0561f','#6b6b66','#0d3f8a','#7cb01f','#a87c08','#d62f2f','#1f6fd0','#3e9a2a']
 metro={'s':S,'l':D['metro']['l']+MLN,'c':COL,'n':[f'Línea {i+1}' for i in range(12)]+[f'Metro de Orma, línea {i+1}' for i in range(3)]}
 def pd(p):return ''.join('M'+'L'.join(f'{x} {y}' for x,y in r)+'Z' for r in p)
-out=dict(city=D['city'],zones=zones,metro=metro,maglev=maglev,places=PLACES,areas=AREAS,plazas=PLAZAS,
+out=dict(city=D['city'],zones=zones,ca=[rn(c) for c in caT.union(city).buffer(.5).simplify(2).exterior.coords][:-1],zt=ZT,metro=metro,maglev=maglev,places=PLACES,areas=AREAS,plazas=PLAZAS,
  sec=[dict(d=pd(s['r']),b=[round(v) for v in Polygon(s['r'][0]).bounds],k=s['k'],a=s['a'],w=s['w'],h=s['h']) for s in SEC],
  eu=[[[v for q in o for v in q],[v for q in i for v in q]] for o,i in EU],fr=FR,roads=OUT,g=G_,
  terr=[[round(v) for v in p] for p in terrA.simplify(3).exterior.coords],regl=cr,regs=regs,towns=TINFO,sites=sites,nl=nl,piers=piers,quay=quay,

@@ -314,13 +314,9 @@ wl=[A2(p) for p in west]
 westP=Polygon(wl+[(bx0-3000,wl[-1][1]),(bx0-3000,by1),(bx0-3000,by0),(bx0-3000,wl[0][1])]).buffer(0)
 westP=Polygon(wl+[(wl[-1][0],by1),(bx0,by1),(bx0,by0),(wl[0][0],by0)]).buffer(0)
 S_=.2
-T0=np.zeros((10801,10801),np.int16)
-for r,la in enumerate((39,38,37)):
-    for c,lo in enumerate((91,90,89)):
-        T0[r*3600:r*3600+3601,c*3600:c*3600+3601]=np.frombuffer(gzip.open(f'/tmp/dem/N{la}W{lo:03d}.hgt.gz').read(),'>i2').reshape(3601,3601)
-T0=np.maximum(T0,0).astype(np.float32)
+T0=DEM_
 gx_,gy_=np.meshgrid(np.arange(bx0,bx1,1/S_),np.arange(by0,by1,1/S_))
-mx=((LON+(gx_-345)/(K*U))+91)*3600;my=(40-(LAT-(gy_-975)/U))*3600
+mx=((LON+(gx_-345)/(K*U))+92)*900;my=(43-(LAT-(gy_-975)/U))*900
 E=cv2.GaussianBlur(cv2.remap(T0,mx.astype(np.float32),my.astype(np.float32),cv2.INTER_LINEAR),(0,0),1)
 dy_,dx_=np.gradient(E);s=25/S_;dx_*=8/s;dy_*=8/s
 sh=np.clip((.5*dx_+.5*dy_+.707)/np.sqrt(dx_**2+dy_**2+1),0,1)

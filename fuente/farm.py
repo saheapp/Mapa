@@ -1,7 +1,7 @@
 # cultivos y ganaderia del Distrito de Orma (Enciclopedia, Estado de Or: maiz, soja, cereales y ganaderia)
 _rng=random.Random(2147)
 _terr=Polygon(d['terr']).buffer(0)
-_no=prep(unary_union([_city.buffer(8),_wa.buffer(3),_wd.buffer(3),_PKS]
+_no=prep(unary_union([Polygon(d['ca']).buffer(8),_city.buffer(8),_wa.buffer(3),_wd.buffer(3),_PKS]
   +[Point(t['x'],t['y']).buffer(t['r']*1.25) for t in d['towns']]
   +[LineString(r['p']).buffer(r['w']/2+2) for r in d['roads'] if len(r['p'])>1]
   +[Polygon(a['p']).buffer(3) for a in d['areas']]
@@ -29,7 +29,8 @@ while k_<len(cand) and area<400000/.0625:          # 400 000 ha (usuario, 27.12)
     fields.append(f);area+=f[2]*f[3]
 _fc=prep(unary_union([box(f[0],f[1],f[0]+f[2],f[1]+f[3]).buffer(40,join_style=2) for f in fields]))
 free=[p for _,p in cand[k_:] if _fc.intersects(p.centroid)]
-_pr=_terr.difference(unary_union([_city]+[Point(t['x'],t['y']).buffer(t['r']*1.15) for t in d['towns']])).simplify(1.5)
+_urbano=[evenodd(s['d']) for s in d['sec'] if not Point((s['b'][0]+s['b'][2])/2,(s['b'][1]+s['b'][3])/2).within(_city)]
+_pr=_terr.difference(unary_union([_city]+[g.buffer(7).buffer(-5) for g in _urbano])).simplify(1.5)
 d['prado']=''.join('M'+'L'.join(f'{x:.0f} {y:.0f}' for x,y in r.coords)+'Z' for g in getattr(_pr,'geoms',[_pr]) for r in [g.exterior,*g.interiors])
 d['campos']=fields
 # granjas: repartidas, lejos unas de otras

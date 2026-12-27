@@ -8,7 +8,9 @@ app=lambda q:((q[0]-1100)*.025,(960-q[1])*.025)
 CITY=json.load(open('city.json'))
 N=pickle.load(open('/tmp/osm/nat.pkl','rb'))
 conv=lambda cs:[ll(*c) for c in cs]
-TOP,BOT,X0,X1=78,-100,-64,100
+_O=json.load(open('georef/orma_nuevo.json'))
+_tx=[p[0] for p in _O['terr']];_ty=[p[1] for p in _O['terr']]
+X0,X1,BOT,TOP=int(min(_tx))-20,int(max(_tx))+20,int(min(_ty))-20,int(max(_ty))+16
 S=11.4
 X=lambda x:(x-X0)*S+40;Y=lambda y:(TOP+4-y)*S+170
 W=int((X1-X0)*S+80);MW=int((X1-X0)*S);MH=int((TOP+4-BOT)*S);H=MH+170+240
@@ -25,7 +27,7 @@ woods=[w for w in woods if sum(area(o) for o,_ in w[1])>.04]
 rivers=[(n,conv(c)) for n,c in N['river']]
 streams=[(n,conv(c)) for n,c in N['stream'] if n]
 named=lambda nm:[c for n,c in rivers if n==nm]
-MAJOR=['Mississippi River','Missouri River','Illinois River','Kaskaskia River','Meramec River','Big Muddy River','Big River']
+MAJOR=['Mississippi River','Missouri River','Illinois River','Kaskaskia River','Meramec River','Big Muddy River','Big River','Sangamon River','Rock River']
 def centerline(nm,a,b):
     G={}
     for c in named(nm):
@@ -45,6 +47,7 @@ def centerline(nm,a,b):
     while p[-1]!=s:p.append(pr[p[-1]])
     return p[::-1]
 conf=ll(-90.4416,38.9700)
+_norte=centerline('Mississippi River',ll(-91.42,40.38),conf)
 il=centerline('Illinois River',ll(-90.60,39.33),conf)
 mis=centerline('Mississippi River',il[-1],ll(-89.83,37.80))
 # territorio
@@ -58,11 +61,10 @@ def nat(pts,seed,k):
     r=random.Random(seed);p=[]
     for u,v in zip(pts,pts[1:]):p+=frac(u,v,r,k)[:-1]
     return cha(cha(p+[pts[-1]]))
-west=il+mis
-edge=nat([west[-1],(37,-97),(52,-86),(58,-70),(78,-58),(84,-40),(74,-22),(88,-2),(86,18),(94,34),(86,54),(64,60),(50,74),(28,79),(8,73),west[0]],'dist',.14)
-terr=west+edge
+west=_norte+mis
+terr=[tuple(p) for p in _O['terr']]
 # rejilla de .25 km
-g=.25;GX,GY=-70,-104;nx,ny=int(172/g),int(190/g)
+g=.25;GX,GY=X0-6,BOT-4;nx,ny=int((X1-X0+12)/g),int((TOP-BOT+8)/g)
 G=lambda p:(int((p[0]-GX)/g),int((p[1]-GY)/g))
 def raster(polys,val=1,m=None):
     m=np.zeros((ny,nx),np.uint8) if m is None else m
@@ -78,34 +80,37 @@ small=lines([c for n,c in rivers if n not in MAJOR]+[c for n,c in streams])
 wet=(wat|big).astype(np.uint8)
 dist=cv2.distanceTransform(1-wet,cv2.DIST_L2,5)*g
 inT=raster([terr]);ca=[app(q) for q in CITY['city']]
-right=mis+[(200,mis[-1][1]),(200,mis[0][1])]
+right=mis+[(400,mis[-1][1]),(400,mis[0][1])]
 cab=raster([ca])&raster([right])
+caT=[tuple(p) for p in _O['ca']]
+cabT=raster([caT])
 # colocar localidades fuera del agua
 def place(p,rad):
     best=None
     for r in np.arange(0,14,.25):
         for a in range(0,360,6):
             q=(p[0]+r*math.cos(a*math.pi/180),p[1]+r*math.sin(a*math.pi/180));i,j=G(q)
-            if inT[j,i] and not cab[j,i] and dist[j,i]>=rad:return (float(q[0]),float(q[1]))
+            if inT[j,i] and not cabT[j,i] and dist[j,i]>=rad:return (float(q[0]),float(q[1]))
     print('sin sitio',p);return p
 rad={'Orma':6.5,'Gormeros':4,'Seneca':4.2}
-C0={'Orma':(36,38),'Gormeros':(37,0),'Seneca':(16,-48)}
-R0={'Ormavostokan':((68,40),['Nyav','Aurven'],[(79,49),(75,28)]),'Kravi':((14,58),['Dunor','Tlemorchal'],[(4,66),(29,66)]),
-'Tlomebris':((60,-40),['Belmar','Särmell'],[(72,-48),(52,-54)]),'Sälbell':((33,-72),['Karsin','Lenomallo'],[(45,-80),(27,-83)])}
-C={n:place(p,rad[n]*.75) for n,p in C0.items()}
+C0={n:tuple(_O['C0'][n]) for n in('Orma','Gormeros','Seneca')}
+R0={n:(tuple(v[0]),ps,[tuple(q) for q in v[1]]) for (n,v),ps in zip(_O['R0'].items(),[['Dunor','Tlemorchal'],['Nyav','Aurven'],['Belmar','Särmell'],['Karsin','Lenomallo']])}
+assert list(R0)==['Kravi','Ormavostokan','Tlomebris','Sälbell']
+R0={n:R0[n] for n in('Ormavostokan','Kravi','Tlomebris','Sälbell')}
+C={n:place(p,rad[n]*.3) for n,p in C0.items()}
 R={n:(place(c,1.8),ps,[place(q,1.2) for q in xy]) for n,(c,ps,xy) in R0.items()}
 for n in C:print(n,[round(v,1) for v in C[n]],round(math.dist(C[n],C0[n]),1))
 for n,(c,ps,xy) in R.items():print(n,[round(math.dist(a,b),1) for a,b in zip([c]+xy,[R0[n][0]]+R0[n][2])])
 # relieve
-T_=np.zeros((10801,10801),np.int16)
-for r,la in enumerate((39,38,37)):
-    for c,lo in enumerate((91,90,89)):
-        a=np.frombuffer(gzip.open(f'/tmp/dem/N{la}W{lo:03d}.hgt.gz').read(),'>i2').reshape(3601,3601)
-        T_[r*3600:r*3600+3601,c*3600:c*3600+3601]=a
-T_=np.maximum(T_,0).astype(np.float32)
+DEM_=np.zeros((5401,4501),np.int16)
+for r,la in enumerate(range(42,36,-1)):
+    for c,lo in enumerate(range(92,87,-1)):
+        a=np.frombuffer(gzip.open(f'/home/claude/dem2/N{la}W{lo:03d}.hgt.gz').read(),'>i2').reshape(3601,3601)
+        DEM_[r*900:r*900+901,c*900:c*900+901]=a[::4,::4]
+DEM_=np.maximum(DEM_,0).astype(np.float32)
 def elev(xs,ys):
-    mx=((LON0+xs/KX)+91)*3600;my=(40-(LAT0+ys/KY))*3600
-    return cv2.remap(T_,mx.astype(np.float32),my.astype(np.float32),cv2.INTER_LINEAR)
+    mx=((LON0+xs/KX)+92)*900;my=(43-(LAT0+ys/KY))*900
+    return cv2.remap(DEM_,mx.astype(np.float32),my.astype(np.float32),cv2.INTER_LINEAR)
 px,py=np.meshgrid(np.arange(MW),np.arange(MH))
 E=cv2.GaussianBlur(elev(X0+px/S,TOP+4-py/S),(0,0),1)
 dzx=np.gradient(E,axis=1)/(1000/S)*9;dzy=np.gradient(E,axis=0)/(1000/S)*9
@@ -147,16 +152,14 @@ def route(a,b):
     return cha(cha(cha(pts[:-1:6]+[pts[-1]])))
 # regiones: crecen desde sus localidades y los rios frenan
 rc=(1+big*9+small*1.6+slope*6).tolist()
-seeds=[('Orma',C['Orma'],-9),('Gormeros',C['Gormeros'],-3),('Seneca',C['Seneca'],-3)]+[(n[:2],q,0) for n,(c,ps,xy) in R.items() for q in [c]+xy]
-own={};h=[(off/g,G(q),n) for n,q,off in seeds];heapq.heapify(h)
 inl=inT.tolist();cabl=cab.tolist()
-while h:
-    d,u,n=heapq.heappop(h)
-    if u in own:continue
-    own[u]=n
-    for dx,dy,w in NB:
-        i,j=u[0]+dx,u[1]+dy
-        if 0<=i<nx and 0<=j<ny and (i,j) not in own and inl[j][i] and not cabl[j][i]:heapq.heappush(h,(d+w*rc[j][i],(i,j),n))
+own={}
+for n,ps in _O['regs'].items():
+    m=raster([[tuple(q) for q in p] for p in ps])
+    for j,i in zip(*np.nonzero(m&inT&(1-cabT))):own[int(i),int(j)]=n[:2]
+for n,rr in (('Orma',13),('Gormeros',9),('Seneca',9)):
+    q=C[n];m=raster([[(q[0]+rr*math.cos(t/36*6.283)*(1+.18*math.sin(t/36*6.283*3+rr)),q[1]+rr*math.sin(t/36*6.283)*(1+.18*math.sin(t/36*6.283*3+rr))) for t in range(36)]])
+    for j,i in zip(*np.nonzero(m&inT&(1-cabT))):own[int(i),int(j)]=n
 E_={}
 def ed(a,b):E_.setdefault(a,[]).append(b);E_.setdefault(b,[]).append(a)
 for (i,j),a in own.items():
@@ -204,11 +207,18 @@ def road(pts,major):
     if major:line(pts,10,'#fff');line(pts,5,'#1f1835')
     else:line(pts,6.5,'#fff');line(pts,3.5,'#8f8e96')
 minor=[];maj=[]
-for l in [[(1,0),C['Orma']],[(1,0),C['Gormeros']],[(1,0),C['Seneca']],[C['Orma'],C['Gormeros']],[C['Gormeros'],C['Seneca']],[C['Orma'],(98,66)],[C['Gormeros'],(99,-14)],[C['Seneca'],(14,-99)],[(1,0),(-62,-8)]]:
+def _sal(x,y):
+    b=min(terr,key=lambda p:math.dist(p,(x,y)));c=(float(np.mean(_tx)),float(np.mean(_ty)))
+    for t in np.arange(.02,.3,.02):
+        q=(b[0]+(c[0]-b[0])*t,b[1]+(c[1]-b[1])*t);i,j=G(q)
+        if inT[j,i] and dist[j,i]>.4:return q
+    return q
+for l in [[(1,0),C['Orma']],[(1,0),C['Gormeros']],[(1,0),C['Seneca']],[C['Orma'],C['Gormeros']],[C['Gormeros'],C['Seneca']],[C['Orma'],_sal(-100,150)],[C['Gormeros'],_sal(150,320)],[C['Seneca'],_sal(120,60)],[C['Gormeros'],_sal(-10,352)]]:
     maj+=[route(a,b) for a,b in zip(l,l[1:])]
 for n,(c,ps,xy) in R.items():
     for q in xy:minor.append(route(c,q))
 for a,b in [(C['Orma'],R['Ormavostokan'][0]),(C['Orma'],R['Kravi'][0]),(C['Gormeros'],R['Tlomebris'][0]),(C['Seneca'],R['Sälbell'][0]),(R['Tlomebris'][0],R['Sälbell'][0])]:minor.append(route(a,b))
+for a_,b_ in [(C['Seneca'],(1,0)),(C['Orma'],C['Seneca']),(C['Orma'],C['Gormeros']),(R['Tlomebris'][0],C['Orma']),(R['Kravi'][0],C['Gormeros']),(R['Ormavostokan'][0],C['Gormeros']),(R['Sälbell'][0],(1,0)),(R['Kravi'][0],R['Ormavostokan'][0])]:minor.append(route(a_,b_))
 for p in minor:road(p,0)
 for p in maj:road(p,1)
 def town(x,y,rd,seed):
@@ -263,7 +273,7 @@ mo=centerline('Missouri River',ll(-90.6,38.71),ll(-90.12,38.815))
 label(mo,-40,'Río Wolmerst',23,(0,-16),True)
 def seg(nm,ty,text,sz=20,off=(0,-10)):
     cs=[c for n,c in rivers+streams if n==nm and len(c)>3]
-    if not cs:return print('falta',nm)
+    if not cs:return print('sin',nm)
     c=min(cs,key=lambda c:abs(c[len(c)//2][1]-ty)-len(c)*.01);label(c,c[len(c)//2][1],text,sz,off)
 seg('Kaskaskia River',-27,'Río Kaskaskia');seg('Meramec River',-20,'Río Meramec',20,(0,26))
 seg('Big Muddy River',-90,'Río Big Muddy');seg('Silver Creek',10,'Arroyo Silver',17);seg('Shoal Creek',5,'Arroyo Shoal',17);seg('Macoupin Creek',65,'Arroyo Macoupin',17)
@@ -271,7 +281,7 @@ def lake(nm,text,dy=10,dx=0):
     for n,ps in waters:
         if n==nm:
             p=max((o for o,_ in ps),key=area);return T(X(sum(q[0] for q in p)/len(p))+dx,Y(min(q[1] for q in p))+dy+14,text,19,600,c='#1f5f85')
-    print('falta',nm)
+    print('sin',nm)
 lake('Carlyle Reservoir','Lago Carlyle',26,45);lake('Horseshoe Lake','Lago Herradura',-52,-25);lake('Baldwin Lake','Lago Baldwin');lake('Lake Lou Yaeger','Lago Lou Yaeger')
 for n,x,y in [('REGIÓN DE KRAVI',-4,48),('REGIÓN DE ORMAVOSTOKAN',66,17),('REGIÓN DE TLOMEBRIS',66,-22),('REGIÓN DE SÄLBELL',38,-62),('CIUDAD DE ORMA',14,21),('CIUDAD DE GORMEROS',29,8),('CIUDAD DE SENECA',24,-32)]:
     T(X(x),Y(y),n,25,700,c='#5b5275',ex='letter-spacing="2"')
@@ -294,5 +304,3 @@ lg(500,y2,'Límite interno',f'<path d="M500 {y2}h46" stroke="#6d6485" stroke-wid
 T(40,yl+108,'Agua y bosques: © colaboradores de OpenStreetMap. Relieve: Terrain Tiles (AWS).',20,400,'start','#5f5e58','none')
 T(40,yl+136,'Localidades, límites y vías: propuesta por confirmar.',20,400,'start','#5f5e58','none')
 A('</svg>')
-open('orma.svg','w').write(''.join(o))
-subprocess.run(['rsvg-convert','orma.svg','-o','Mapa Distrito de Orma.png'],check=True)

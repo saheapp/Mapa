@@ -49,22 +49,34 @@ def _ok(a,b):
     l=LineString([a,b])
     return l.intersection(_wa).length<45 and l.intersection(_pkP).length<8
 _con=[]
+def _curva(a,b):
+    dx,dy=b[0]-a[0],b[1]-a[1];h=math.hypot(dx,dy) or 1
+    p=[(round(a[0]+dx*k/10-dy/h*math.sin(k/10*math.pi)*h*.06,1),round(a[1]+dy*k/10+dx/h*math.sin(k/10*math.pi)*h*.06,1)) for k in range(11)]
+    p[0]=a;p[-1]=b;return p
 def _conecta(i,j,c=1):
-    a,b=N[i],N[j];_poly([a,b],c)
+    a,b=N[i],N[j];_poly(_curva(a,b) if c==4 else [a,b],c)
     if math.dist(a,b)>4:_con.append((a,b,c))
 def _componentes(walk):
-    for _ in range(8):
+    for _ in range(14):
         r=[];c=[]
         for i,j,k in ED:
             if walk and k==0:continue
             r+=[i,j];c+=[j,i]
         _,lab=connected_components(csr_matrix((np.ones(len(r)),(r,c)),shape=(len(N),len(N))),directed=False)
-        used=np.unique(np.array(r));cnt=np.bincount(lab[used]);main=cnt.argmax()
-        mi=used[lab[used]==main];tree=cKDTree(np.array([N[i] for i in mi]));ad=0
-        for comp in np.unique(lab[used]):
-            if comp==main:continue
-            ni=used[lab[used]==comp];dd,q=tree.query(np.array([N[i] for i in ni]));k=int(dd.argmin())
-            _conecta(int(ni[k]),int(mi[q[k]]),4 if dd[k]>60 else 3);ad+=1
+        used=np.unique(np.array(r));ids=np.unique(lab[used])
+        if len(ids)<2:break
+        P_=np.array([N[i] for i in used]);tree=cKDTree(P_);L_=lab[used];ad=0;hechos=set()
+        for comp in sorted(ids,key=lambda c:(L_==c).sum()):     # cada tramo suelto, con su vecino mas cercano
+            sel=np.where(L_==comp)[0];best=None
+            for k_ in (16,128,1024,len(used)):
+                dd,q=tree.query(P_[sel],k=min(k_,len(used)));m_=(L_[q]!=comp)
+                if m_.any():
+                    dd=np.where(m_,dd,np.inf);u,v=np.unravel_index(dd.argmin(),dd.shape);best=(sel[u],q[u,v]);break
+            if best is None:continue
+            key=frozenset((comp,L_[best[1]]))
+            if key in hechos:continue
+            hechos.add(key);i_,j_=int(used[best[0]]),int(used[best[1]])
+            _conecta(i_,j_,4 if math.dist(N[i_],N[j_])>60 else 3);ad+=1
         if not ad:break
 _componentes(False);_componentes(True)
 for paso in range(7):                           # sin rodeos: extremos cercanos deben quedar enlazados
@@ -95,21 +107,33 @@ _pts=cKDTree(np.array(N))
 for x,p in enumerate(_tw):
     for q in _tw[x+1:]:
         s=math.dist((p['x'],p['y']),(q['x'],q['y']))*.025
-        if s>30:continue
+        if s>110:continue
         i=int(_pts.query((p['x'],p['y']))[1]);j=int(_pts.query((q['x'],q['y']))[1])
-        if dijkstra(_M(),indices=i)[j]<=1.7*s+2:continue
+        if dijkstra(_M(),indices=i)[j]<=1.45*s+3:continue
         a_,b_=N[i],N[j];dx,dy=b_[0]-a_[0],b_[1]-a_[1];h=math.hypot(dx,dy)
         pts=[(a_[0]+dx*k/10-dy/h*math.sin(k/10*math.pi)*h*.07,a_[1]+dy*k/10+dx/h*math.sin(k/10*math.pi)*h*.07) for k in range(11)]
         pts=[(round(u,1),round(v,1)) for u,v in pts];pts[0]=a_;pts[-1]=b_
         _poly(pts,4);_pts=cKDTree(np.array(N));_tn+=1
         d['roads'].append({'n':f"Carretera {p['n']} - {q['n']}",'w':1.4,'c':4,'p':[list(v) for v in pts]})
 print('carreteras entre poblados',_tn)
+from shapely.ops import nearest_points
+# poblados cercanos a la C.A.: carretera directa a su borde si el camino actual es un rodeo
+for p in _tw:
+    q_=nearest_points(Point(p['x'],p['y']),_city.exterior)[1]
+    s=math.dist((p['x'],p['y']),(880,920))*.025
+    i=int(_pts.query((p['x'],p['y']))[1])
+    if s>110 or dijkstra(_M(),indices=i)[int(_pts.query((880,920))[1])]<=1.45*s+3:continue
+    j=int(_pts.query((q_.x,q_.y))[1]);a_,b_=N[i],N[j]
+    pts=[list(v) for v in _curva(a_,b_)];pts[0]=list(a_);pts[-1]=list(b_)
+    _poly([tuple(v) for v in pts],4);_pts=cKDTree(np.array(N))
+    d['roads'].append({'n':f"Carretera {p['n']} - C.A. de Or",'w':1.4,'c':4,'p':pts})
+    print('carretera a la C.A. desde',p['n'],round(s))
 # accesos visibles
 for a,b,c in _con:
     q=Point((a[0]+b[0])/2,(a[1]+b[1])/2)
     if c==4:
         ex=[min(d['towns'],key=lambda t:math.dist(v,(t['x'],t['y'])))['n'] for v in (a,b)]
-        d['roads'].append({'n':f'Carretera {ex[0]} - {ex[1]}' if ex[0]!=ex[1] else f'Carretera de {ex[0]}','w':1.4,'c':4,'p':[list(a),list(b)]});continue
+        d['roads'].append({'n':f'Carretera {ex[0]} - {ex[1]}' if ex[0]!=ex[1] else f'Carretera de {ex[0]}','w':1.4,'c':4,'p':[list(v) for v in _curva(a,b)]});continue
     lug=next((z['n'] for z in d['zones'] if Polygon(z['p']).contains(q)),None) or min(d['towns'],key=lambda t:math.dist((q.x,q.y),(t['x'],t['y'])))['n']
     d['roads'].append({'n':f'Acceso a {lug}','w':1.2,'c':1,'p':[list(a),list(b)]})
 _city2=prep(_city)

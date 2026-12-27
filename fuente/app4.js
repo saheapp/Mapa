@@ -8,7 +8,7 @@ const cvm=document.createElement('canvas');cvm.style.cssText='position:fixed;ins
 const P2=s=>new Path2D(s),poly=(p,z=1)=>{const q=new Path2D();p.forEach((v,i)=>i?q.lineTo(v[0],v[1]):q.moveTo(v[0],v[1]));if(z)q.closePath();return q};
 const bbox=p=>{let a=1e9,b=1e9,c=-1e9,e=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);e=Math.max(e,y)}return[a,b,c,e]};
 const hit=(b,v)=>b[0]<v[2]&&b[2]>v[0]&&b[1]<v[3]&&b[3]>v[1];
-let TRAIL;const NAT={west:P2(D.nat.west),terr:poly(D.terr),city:poly(D.city),water:P2(D.nat.water),wood:P2(D.nat.wood),park:P2(D.nat.park),lago:P2(D.nat.lago),mal:P2(D.nat.mal),river:P2(D.nat.river),stream:P2(D.nat.stream)};
+let TRAIL;const NAT={west:P2(D.nat.west),terr:(()=>{const q=poly(D.terr);if(D.terr2)q.addPath(poly(D.terr2));return q})(),city:poly(D.ca),water:P2(D.nat.water),wood:P2(D.nat.wood),park:P2(D.nat.park),lago:P2(D.nat.lago),mal:P2(D.nat.mal),river:P2(D.nat.river),stream:P2(D.nat.stream)};
 const relief=new Image();relief.src='data:image/jpeg;base64,'+D.nat.relief;
 const SEC=D.sec.map((s,i)=>({...s,i,path:P2(s.d)}));
 const EU=D.eu.map((e,i)=>{const pts=f=>[...Array(f.length/2)].map((_,j)=>[f[2*j],f[2*j+1]]),o=pts(e[0]),n=pts(e[1]),op=poly(o),ring=poly(o);if(n.length)ring.addPath(poly(n));return{i,o,op,ring,b:bbox(o)}});
@@ -201,7 +201,7 @@ if(z>=.3){g.setLineDash([px(7),px(5)]);g.strokeStyle='#514a68';g.lineWidth=px(2)
 if(showMetro&&z>=.45){g.globalAlpha=z>=3?.75:.9;for(const m of METRO){g.strokeStyle=m.c;g.lineWidth=px(z<.8?1.1:z<2?1.8:2.6);g.stroke(m.path)}g.globalAlpha=1;
 if(z>=.9)for(const s of STS){if(s.x<view[0]-40/z||s.x>view[2]+40/z||s.y<view[1]-20/z||s.y>view[3]+20/z)continue;g.beginPath();g.arc(s.x,s.y,px(z<2?2:3.6),0,7);g.fillStyle='#fff';g.fill();g.strokeStyle='#1d1d1b';g.lineWidth=px(1.3);g.stroke()
 if(z>=2.8){g.font=`600 ${px(9.5)}px system-ui`;g.textAlign='center';g.lineWidth=px(3);g.strokeStyle='#fff';g.strokeText(s.n,s.x,s.y-px(7));g.fillStyle='#35333c';g.fillText(s.n,s.x,s.y-px(7))}}}
-g.lineWidth=px(1);g.strokeStyle='#aaa6b4';g.setLineDash([px(3),px(5)]);D.zones.forEach(q=>g.stroke(poly(q.p)));g.strokeStyle='#6d6485';g.setLineDash([px(6),px(5)]);D.regl.forEach(q=>g.stroke(poly(q,0)));
+g.lineWidth=px(1);g.strokeStyle='#aaa6b4';g.setLineDash([px(3),px(5)]);D.zt.forEach(q=>g.stroke(poly(q.p)));g.strokeStyle='#6d6485';g.setLineDash([px(6),px(5)]);D.regl.forEach(q=>g.stroke(poly(q,0)));
 g.strokeStyle='#4a4458';g.lineWidth=px(2);g.setLineDash([px(12),px(6)]);g.stroke(NAT.terr);g.lineWidth=px(1.6);g.stroke(NAT.city);g.setLineDash([]);
 if(z>=1.6){g.textAlign='center';g.font=`600 ${px(10)}px system-ui`;for(const r of vis){if(r.c==4||(r.c>1&&z<4))continue;const p=r.p,i=p.length>>1;if(i<1)continue;const[a,b]=p[i-1],[c,e]=p[i];if(PREC.some(q=>Math.abs((a+c)/2-q.x)<22&&Math.abs((b+e)/2-q.y)<22))continue;let an=Math.atan2(e-b,c-a);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;if(r.c>2&&tapa((a+c)/2,(b+e)/2,an,px(r.n.length*2.8)))continue;g.save();g.translate((a+c)/2,(b+e)/2);g.rotate(an);g.lineWidth=px(3);g.strokeStyle='#fff';g.strokeText(r.n,0,px(3.5));g.fillStyle='#55535c';g.fillText(r.n,0,px(3.5));g.restore()}}}
 // ---- teselas en memoria
@@ -219,8 +219,8 @@ queue=need;if(queue.length&&!busy){busy=1;setTimeout(work,0)}
 gridLabels(g,W,H,s);drawPins(g,W,H,s)}
 relief.onload=()=>{cache.clear();draw()};
 const inP=(x,y,q)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[e,f]=q[j];if((b>y)!=(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
-const zoneAt=(x,y)=>inP(x,y,D.city)?D.zones.find(z=>inP(x,y,z.p))||D.zones[0]:undefined;
-const where=(x,y)=>{const z=zoneAt(x,y);if(z)return`Subd. ${z.n} · C.A. de Or`;if(!inP(x,y,D.terr))return'Fuera del Distrito de Orma';const g=D.regs.find(r=>inP(x,y,r.p));return(g?g.n+' · ':'')+'Distrito de Orma'};
+const zoneAt=(x,y)=>inP(x,y,D.ca)?D.zt.find(z=>inP(x,y,z.p))||D.zt[0]:undefined;
+const where=(x,y)=>{const z=zoneAt(x,y);if(z)return`Subd. ${z.n} · C.A. de Or`;const dv=D.terr2&&inP(x,y,D.terr2);if(!dv&&!inP(x,y,D.terr))return'Fuera de los distritos del mapa';const g=D.regs.find(r=>inP(x,y,r.p));return(g?g.n+' · ':'')+(dv?'Distrito de Voran':'Distrito de Orma')};
 // ---- lugares
 const IC={15:'✈',3:'✈',16:'⚓',7:'U',22:'♣'};
 const places=D.places.map(p=>({type:'Lugar',n:p.n,x:p.x,y:p.y,i:IC[p.k]||'●',area:AREAS.find(a=>a.n==p.n)}));
@@ -248,7 +248,7 @@ function stOf(x,y){const[road,dr]=nearest(x,y,streets);const s=SEC.find(s=>inRes
 const c=Math.cos(s.a),q=Math.sin(s.a),u=x*c+y*q,v=-x*q+y*c,iu=Math.round(u/s.w),iv=Math.round(v/s.h),du=Math.abs(u-iu*s.w),dv=Math.abs(v-iv*s.h);
 if(dr<=Math.min(du,dv))return road.n;const n=gName(s,du<dv?0:1,du<dv?iu:iv,x,y);return n||road.n}
 // direccion y codigo postal: Estado-localidad-calle (C.A. de Or = 00; Estado de Or = 08)
-const LOCS=['Orma',...D.towns.map(t=>t.n).filter(n=>n!='Orma').sort((a,b)=>a.localeCompare(b,'es'))];
+const LOCS=['Orma',...D.towns.filter(t=>!t.v).map(t=>t.n).filter(n=>n!='Orma').sort((a,b)=>a.localeCompare(b,'es')),...D.towns.filter(t=>t.v).map(t=>t.n).sort((a,b)=>a.localeCompare(b,'es'))];
 const locDe=(x,y)=>{if(zoneAt(x,y))return{cp:'00-1',z:D.zones.map(z=>z.n)};const n=zonaDe(x,y);return{cp:'08-'+(LOCS.indexOf(n)+1),z:[n]}};
 const CPM=new Map();
 function cpDe(st,x,y){const L=locDe(x,y);let m=CPM.get(L.cp);if(!m){const names=new Set(streets.concat(ways).map(r=>r.n));for(const k_ in D.gn)if(L.z.includes(k_.split('|')[5]))names.add(D.gn[k_]);
@@ -289,7 +289,8 @@ const townDots=D.towns.map(t=>{const c=el('circle',{cx:t.x,cy:t.y,fill:'#fff',st
 const siteM=D.sites.map(s=>{const g=el('g',{});el('path',{d:'M0 -6l6 6l-6 6l-6 -6z',style:'fill:#9a5b2e;stroke:#fff;stroke-width:1.5'},g);const l=lab(s[0],s[1],s[2],11,.45,700,'#7a431c');l.dy=16;l.pr=1.5;return{g,s}});
 lab(D.dip.reduce((a,p)=>a+p[0],0)/D.dip.length,D.dip.reduce((a,p)=>a+p[1],0)/D.dip.length-14,'ZONA DIPLOMÁTICA',12,1,700,'#7a6a3a').pr=4;
 D.nl.forEach(([x,y,n,m,t])=>lab(x,y,n,12,m,600,'#2a6d96').pr=3);
-[['Región de Kravi',-4,48],['Región de Ormavostokan',66,17],['Región de Tlomebris',66,-22],['Región de Sälbell',38,-62],['Ciudad de Orma',18,22],['Ciudad de Gormeros',29,8],['Ciudad de Seneca',24,-30]].forEach(([n,a,b])=>{const lonK=Math.cos(38.6249516*Math.PI/180),x=(1100+a*40),y=(960-b*40);const l=lab(x,y,n.toUpperCase(),11,.18,700,'#6d6485');l.max=1;l.pr=2.5});
+{const M_={};for(const r of D.regs){const p=r.p;let A=0,X=0,Y=0;for(let k=0;k<p.length;k++){const[x0,y0]=p[k],[x1,y1]=p[(k+1)%p.length],c=x0*y1-x1*y0;A+=c;X+=(x0+x1)*c;Y+=(y0+y1)*c}if(A&&(!M_[r.n]||Math.abs(A)>M_[r.n][0]))M_[r.n]=[Math.abs(A),X/(3*A),Y/(3*A)]}
+for(const[n,[,x,y]]of Object.entries(M_)){const l=lab(x,y,n.toUpperCase(),11,n.startsWith('Ciudad')?.18:.03,700,'#6d6485');l.max=1;l.pr=2.5}}
 D.zones.forEach(z=>{const l=lab(z.l[0],z.l[1],z.n.toUpperCase(),12,.6,700,'#8a8696');l.pr=3;l.max=6});
 lab(345,975,'C.A. DE OR',13,0,800,'#4a4458').pr=5;labels[labels.length-1].max=.6;
 lab(-300,1900,'MIRAVIA',13,0,600,'#77756e').pr=1;
