@@ -11,6 +11,13 @@ ax=lambda lon,lat:(345+(lon-LON)*K*U,975-(lat-LAT)*U)
 DIST=['Tarlam','Kalar','Volsin','Dorev','Lemar','Nesvik','Sorvad','Zilvar']
 NOM="""Albandell Ambrötell Anthöell Aspuiell Babuuell Bälgoell Bandölell Bëndruell Berlundell Bestuell Bogrëtell Bollaell Boomelell Borattuell Brëndaell Brenuuell Brëttell Çottoell Danduell Dargunell Dasmell Dëgtilell Dermatell Dörfaell Dormeniell Dorsaell Dräfoell Dumeläell Edmäsell Efgniell Ëlfroell Elmondell Elsimbell Erbaldell Eslabell Falmerell Fargolell Fëlmaell Fenlörell Fiblöell Fliptäell Folbrinell Forboell Frelliell Gäldoell Galtimell Gantorell Gërdiell Grëmpell Grödaell Gunträell Hanspäell Häntiell Hasbuell Heldoniell Hildaberell Himböell Hiruunell Hörnaell Hubräell Ibrunell Ilmöell Ilmuntell Imbralell Inberiell Insträell Isbörell Lanstumell Lärbaell Lastoniell Lëfroell Lëmboorell Lerfonell Lintuell Lisfundell Llabottell* Llubaell Lömbell Lurtell Maldöell Mërtuell Mespiell Moldanell Mondriell Mooltäell Mortelell Mutaell Napsorell Nasbell Nëldaell Nirbadell Norgalell Nuspäell Obräell Oltäbell Orbliell Ordumiell Orsnöell Orthänell Pärdoell Parnëtell Pelgonell Pelmoriell Pëlnuell Pendumell Pilgedell Pistaell Plisell Prudiell Rädmell Ralfoniell Rindell Risdolell Rölfaell Rubäell* Rumolell Sältoell Sëndruell Soorunell Stidaell Tälfuell Tälliell Tëmbraell Tërloell* Tilmäraell* Tindäsell Tontaell Torfildell Trapaell Ulgermell Ulmëdell Ulstöell Umpredell Urmöell""".split()
 ORD=['bälun','dumbä','tellun','ńarbo','çimbä','sotul']
+# densidad Gotales segun el mapa de dispersion del usuario (etnias/azul.py)
+AZ=np.load('etnias/azul.npy')
+def azul(x,y):
+    lon,lat=LON+(x-345)/(K*U),LAT-(y-975)/U
+    i,j=int(1033-(lat-36.5)*76),int(590+(lon+94.62)*60)
+    return float(AZ[i,j]) if 0<=i<AZ.shape[0] and 0<=j<AZ.shape[1] else 0.0
+MIN=.25
 def sitios(d):
     assert len(NOM)==134
     T=[Polygon(d[f'terr{15+i}']).buffer(0) for i in range(8)];mir=unary_union(T)
@@ -58,31 +65,52 @@ def sitios(d):
     # pueblos magicos
     for nom,cx,cy,i in (('Dorevan',*town['Nora'],3),('Sorvadis',*town['Imral'],6),('Lemaren',*town['Ceral'],4)):
         x,y,b=libre(cx,cy,56,44,220,T[i]);caserio(x,y,R);marca(f'Pueblo mágico de {nom}',x,y);camino(f'Camino de {nom}',x,y)
-    # aldeas Gotales: 349 en Miravia, repartidas por superficie; ningun nombre se repite dentro de un distrito
-    areas=np.array([t.area for t in T]);cuota=np.floor(349*areas/areas.sum()).astype(int)
-    for i in np.argsort(-(349*areas/areas.sum()-cuota))[:349-cuota.sum()]:cuota[i]+=1
+    # aldeas Gotales: 349 en Miravia, donde el mapa de dispersion las ubica; ningun nombre se repite dentro de un distrito
+    def peso(t):
+        x0,y0,x1,y1=t.bounds;tot=0
+        for x in np.arange(x0,x1,120):
+            for y in np.arange(y0,y1,120):
+                z=azul(x,y)
+                if z>=MIN and t.contains(Point(x,y)):tot+=z
+        return tot
+    W=np.array([peso(t) for t in T]);lleno=np.zeros(8,bool)
+    while True:   # tope de 134 por distrito: un nombre no se repite dentro de un distrito (art. 14)
+        parte=np.where(lleno,0,W);resto=349-134*lleno.sum();q=resto*parte/parte.sum()
+        if q.max()<=134:break
+        lleno|=q>134
+    cuota=np.floor(q).astype(int)
+    for i in np.argsort(-(q-cuota))[:resto-cuota.sum()]:cuota[i]+=1
+    cuota[lleno]=134
     tope={n.rstrip('*'):5 if n.endswith('*') else 6 for n in NOM};usado={n:0 for n in tope};cola=sorted(tope,key=lambda n:R.random())
     puestos=[(t['x'],t['y']) for t in d['towns']];cur=0;total=0
     magicos={'Zvaas':0}
     for i,n_ in enumerate(cuota):
+        if not n_:continue
         x0,y0,x1,y1=T[i].bounds;inner=T[i].buffer(-45)
         cand=[]
         while len(cand)<int(n_)*14:
             p=(R.uniform(x0,x1),R.uniform(y0,y1))
-            if inner.contains(Point(p)) and vacio(box(p[0]-30,p[1]-24,p[0]+30,p[1]+24)):cand.append(p)
+            if azul(*p)>=MIN and inner.contains(Point(p)) and vacio(box(p[0]-30,p[1]-24,p[0]+30,p[1]+24)):cand.append(p)
         C=np.array(cand);dist=cKDTree(np.array(puestos)).query(C)[0]
+        Z=np.sqrt([azul(*p) for p in C])
         noms=[]
         while len(noms)<n_:
             n=cola[cur%len(cola)];cur+=1
             if n not in noms and usado[n]<tope[n]:noms.append(n)
         for n in noms:
-            k=int(np.argmax(np.minimum(dist,900)));p=C[k];x,y=int(round(p[0])),int(round(p[1]))
+            k=int(np.argmax(np.minimum(dist,900)*Z));p=C[k];x,y=int(round(p[0])),int(round(p[1]))
             dist=np.minimum(dist,np.hypot(*(C-p).T));puestos.append((x,y))
             nom=f'{n} {ORD[usado[n]]}';usado[n]+=1;total+=1
             d['towns'].append({'n':nom,'t':'col','x':x,'y':y,'r':22,'v':14+i});caserio(x,y,R);camino(f'Camino de {nom}',x,y)
     # los tres pueblos magicos gotales de la enciclopedia: aldeas con plaza
-    for nom,cx,cy,i in (('Dormuunell',*town['Kaleto'],4),('Pömbrulell',*town['Zilato'],3),('Frëpuunell',*town['Boskawha'],2)):
-        x,y,b=libre(cx,cy,74,58,300,T[i]);caserio(x,y,R,1.4,True);marca(f'Pueblo mágico de {nom}',x,y);camino(f'Camino de {nom}',x,y)
+    centros=[]
+    for nom in ('Dormuunell','Pömbrulell','Frëpuunell'):
+        opc=[(azul(*p),p,i) for t,p in town.items() for i in range(8) if T[i].contains(Point(p)) and azul(*p)>.55]
+        _,p,i=max(opc,key=lambda o:min([math.dist(o[1],q) for q in centros],default=o[0]*1000));centros.append(p)
+        x,y,b=libre(*p,74,58,300,T[i]);caserio(x,y,R,1.4,True);marca(f'Pueblo mágico de {nom}',x,y);camino(f'Camino de {nom}',x,y)
+        print(nom,'junto a',next(t for t,q in town.items() if q==p),DIST[i])
+    cols=[t for t in d['towns'] if t['t']=='col' and t.get('v',0)>=14]
+    print('fuera de la mancha',sum(azul(t['x'],t['y'])<MIN for t in cols),'de',len(cols))
     print('aldeas gotales',total,'por distrito',dict(zip(DIST,map(int,cuota))))
     for k in ('water','wood'):d['nat'][k]=''.join(dict.fromkeys(r.strip() for r in re.findall(r'M[^M]+',d['nat'][k])))
     conurbacion(d,town,T[0],mir)
