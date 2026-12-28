@@ -9,6 +9,7 @@ from sitios_pitas import sitios;sitios(d)
 from sitios_mir import sitios as sitios_mir;sitios_mir(d)
 from barrios import barrios;barrios(d)
 from islas import islas;islas(d)
+from diseno import diseno,sin_cortes;sin_cortes(d);diseno(d)
 Z={k:Polygon(d[v]).buffer(0) for k,v in (('ca','ca'),('orma','terr'),('voran','terr2'),('seldas','terr3'),('koral','terr4'),('tivand','terr5'),('nostra','terr6'),('dervin','terr7'),('lora','terr8'),('salvora','terr9'),('torent','terr10'),('karsin','terr11'),('veltis','terr12'),('morkala','terr13'),('ronzal','terr14'),('tarlam','terr15'),('kalar','terr16'),('volsin','terr17'),('dorev','terr18'),('lemar','terr19'),('nesvik','terr20'),('sorvad','terr21'),('zilvar','terr22'))}
 def de(x,y):
     p=Point(x,y)
@@ -58,7 +59,7 @@ b=dict(d,ed=[],poi=[],svc=[],gn={},g=[],natb=natb,man=man,ver=V,nat=dict(d['nat'
 # ---------- app ----------
 src=open('make5.py').read();ns={}
 exec(src[:src.index('html=head+')].replace("open('data5.json').read()","''"),ns)
-head,rest=ns["head"],ns["rest"];a="const ESTADO=new Map();let PEND=0;\n"+open("app4.js").read()
+head,rest=ns["head"],ns["rest"];a="const ESTADO=new Map();let PEND=0;\n"+open("lm.js").read()+open("app4.js").read()
 def R(s,x,y,n=1):
     assert x in s,x[:60];return s.replace(x,y) if n==0 else s.replace(x,y,n)
 a=R(a,"const relief=new Image();","const NATB={water:P2(D.natb.water),wood:P2(D.natb.wood)};\nconst relief=new Image();")
@@ -91,7 +92,7 @@ D.nat.water+=c.water;D.nat.wood+=c.wood;D.nat.stream+=c.stream}
 function rehace(){NAT.water=P2(D.nat.water);NAT.wood=P2(D.nat.wood);NAT.stream=P2(D.nat.stream);TAPAS[1]=NAT.wood;TAPAS[2]=NAT.water;
 WR.length=0;for(const r of D.nat.wood.split('Z').filter(Boolean)){const v=r.slice(1).split('L').map(q=>q.split(' ').map(Number));WR.push({v,b:bbox(v)})}
 WAT.length=0;for(const r of (D.nat.water+D.nat.block).split('Z'))if(r.length>2)WAT.push(r.slice(1).split('L').map(q=>q.split(' ').map(Number)));
-hReady=false;HM.clear();MK.clear();CC.clear();PC.clear();WC.clear();EO.clear();CPM.clear();cache.clear();queue=[];paint();panel()}
+hReady=false;BK.clear();TW=null;IW=null;HM.clear();MK.clear();CC.clear();PC.clear();WC.clear();EO.clear();CPM.clear();cache.clear();queue=[];paint();panel()}
 function baja(k,v){if(ESTADO.has(k))return ESTADO.get(k);PEND++;const p=fetch(`datos/${k}.json?v=${v}`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{suma(c);PEND--;if(!PEND)rehace()}).catch(()=>{PEND--;ESTADO.delete(k);flash('No se pudo cargar esta zona');if(!PEND)paint()});ESTADO.set(k,p);return p}
 function pide(x0,y0,x1,y1,s){if(s<.3&&!cat)return;for(const[k,v,b]of D.man)if(!ESTADO.has(k)&&hit(b,[x0,y0,x1,y1]))baja(k,v)}
 function ir(i){cx=i.x;cy=i.y;k=Math.max(k,6);paint();const m=D.man.find(m=>m[0]==i.ch);baja(m[0],m[1]).then(()=>{const it=BYN.get(i.n);if(it)select(it)})}
