@@ -6,7 +6,8 @@ from relleno import relleno;relleno(d)
 from nativos import nativos;nativos(d)
 from colonias import colonias;colonias(d)
 from sitios_pitas import sitios;sitios(d)
-Z={k:Polygon(d[v]).buffer(0) for k,v in (('ca','ca'),('orma','terr'),('voran','terr2'),('seldas','terr3'),('koral','terr4'),('tivand','terr5'),('nostra','terr6'),('dervin','terr7'),('lora','terr8'),('salvora','terr9'),('torent','terr10'),('karsin','terr11'),('veltis','terr12'),('morkala','terr13'),('ronzal','terr14'))}
+from sitios_mir import sitios as sitios_mir;sitios_mir(d)
+Z={k:Polygon(d[v]).buffer(0) for k,v in (('ca','ca'),('orma','terr'),('voran','terr2'),('seldas','terr3'),('koral','terr4'),('tivand','terr5'),('nostra','terr6'),('dervin','terr7'),('lora','terr8'),('salvora','terr9'),('torent','terr10'),('karsin','terr11'),('veltis','terr12'),('morkala','terr13'),('ronzal','terr14'),('tarlam','terr15'),('kalar','terr16'),('volsin','terr17'),('dorev','terr18'),('lemar','terr19'),('nesvik','terr20'),('sorvad','terr21'),('zilvar','terr22'))}
 def de(x,y):
     p=Point(x,y)
     for k,g in Z.items():

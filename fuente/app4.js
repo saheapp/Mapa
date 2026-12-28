@@ -220,9 +220,9 @@ queue=need;if(queue.length&&!busy){busy=1;setTimeout(work,0)}
 gridLabels(g,W,H,s);drawPins(g,W,H,s)}
 relief.onload=()=>{cache.clear();draw()};
 const inP=(x,y,q)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[e,f]=q[j];if((b>y)!=(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
-const PIT=['Salvora','Torent','Karsin','Veltis','Morkala','Ronzal'];
+const PIT=['Salvora','Torent','Karsin','Veltis','Morkala','Ronzal'],MIR=['Tarlam','Kalar','Volsin','Dorev','Lemar','Nesvik','Sorvad','Zilvar'];
 const zoneAt=(x,y)=>inP(x,y,D.ca)?D.zt.find(z=>inP(x,y,z.p))||D.zt[0]:undefined;
-const where=(x,y)=>{const z=zoneAt(x,y);if(z)return`Subd. ${z.n} · C.A. de Or`;const dv=D.terr2&&inP(x,y,D.terr2)?'Voran':D.terr3&&inP(x,y,D.terr3)?'Seldas':D.terr4&&inP(x,y,D.terr4)?'Koral':D.terr5&&inP(x,y,D.terr5)?'Tivand':D.terr6&&inP(x,y,D.terr6)?'Nostra':D.terr7&&inP(x,y,D.terr7)?'Dervin':D.terr8&&inP(x,y,D.terr8)?'Lora':PIT.find((n,i)=>D['terr'+(i+9)]&&inP(x,y,D['terr'+(i+9)]))||null;if(!dv&&!inP(x,y,D.terr))return'Fuera de los distritos del mapa';const g=D.regs.find(r=>inP(x,y,r.p));return(g?g.n+' · ':'')+'Distrito de '+(dv||'Orma')};
+const where=(x,y)=>{const z=zoneAt(x,y);if(z)return`Subd. ${z.n} · C.A. de Or`;const dv=D.terr2&&inP(x,y,D.terr2)?'Voran':D.terr3&&inP(x,y,D.terr3)?'Seldas':D.terr4&&inP(x,y,D.terr4)?'Koral':D.terr5&&inP(x,y,D.terr5)?'Tivand':D.terr6&&inP(x,y,D.terr6)?'Nostra':D.terr7&&inP(x,y,D.terr7)?'Dervin':D.terr8&&inP(x,y,D.terr8)?'Lora':PIT.find((n,i)=>D['terr'+(i+9)]&&inP(x,y,D['terr'+(i+9)]))||MIR.find((n,i)=>D['terr'+(i+15)]&&inP(x,y,D['terr'+(i+15)]))||null;if(!dv&&!inP(x,y,D.terr))return'Fuera de los distritos del mapa';const g=D.regs.find(r=>inP(x,y,r.p));return(g?g.n+' · ':'')+'Distrito de '+(dv||'Orma')};
 // ---- lugares
 const IC={15:'✈',3:'✈',16:'⚓',7:'U',22:'♣'};
 const places=D.places.map(p=>({type:'Lugar',n:p.n,x:p.x,y:p.y,i:IC[p.k]||'●',area:AREAS.find(a=>a.n==p.n)}));
@@ -234,7 +234,7 @@ D.sites.forEach(s=>items.push({type:'Sitio',n:s[2],x:s[0],y:s[1]}));
 SVC.forEach(s=>items.push({type:SV[s.t][2],n:s.n,x:s.x,y:s.y,q:s.q}));
 ED.forEach(e=>items.push({type:'Instituto',n:e.n,x:e.x,y:e.y,q:e.q}));
 POI.forEach(e=>items.push({type:e.t,n:e.n,x:e.x,y:e.y,q:e.q}));
-STS.forEach(s=>items.push({type:'Estación'+(s.k.endsWith('|O')?' · Metro de Orma':' · Tren de la C.A.'),n:'Estación '+s.n,x:s.x,y:s.y}));
+STS.forEach(s=>items.push({type:'Estación'+({O:' · Metro de Orma',sv:' · Metro de Salvora',sm:' · Metro de Solmira',kl:' · Metro de Kalar',pn:' · Tren Ponun – C.A.'}[s.k.split('|')[1]]||' · Tren de la C.A.'),n:'Estación '+s.n,x:s.x,y:s.y}));
 const TY_={0:'Autopista',1:'Avenida',2:'Bulevar',3:'Calle',4:'Carretera'};
 ROADS.forEach(r=>items.push({type:TY_[r.c],n:r.n,p:r.p}));
 const mid=p=>p[p.length>>1];
@@ -250,8 +250,8 @@ function stOf(x,y){const[road,dr]=nearest(x,y,streets);const s=SEC.find(s=>inRes
 const c=Math.cos(s.a),q=Math.sin(s.a),u=x*c+y*q,v=-x*q+y*c,iu=Math.round(u/s.w),iv=Math.round(v/s.h),du=Math.abs(u-iu*s.w),dv=Math.abs(v-iv*s.h);
 if(dr<=Math.min(du,dv))return road.n;const n=gName(s,du<dv?0:1,du<dv?iu:iv,x,y);return n||road.n}
 // direccion y codigo postal: Estado-localidad-calle (C.A. de Or = 00; Estado de Or = 08)
-const LOCS=['Orma',...D.towns.filter(t=>!t.v).map(t=>t.n).filter(n=>n!='Orma').sort((a,b)=>a.localeCompare(b,'es')),...[1,2,3,4,5,6,7,8,9,10,11,12,13].flatMap(k=>D.towns.filter(t=>t.v==k).map(t=>t.n).sort((a,b)=>a.localeCompare(b,'es')))];
-const locDe=(x,y)=>{if(zoneAt(x,y))return{cp:'00-1',z:D.zones.map(z=>z.n)};const n=zonaDe(x,y);const t=D.towns.find(t=>t.n==n);return{cp:(t&&t.v>=8?'10-':'08-')+(LOCS.indexOf(n)+1-(t&&t.v>=8?LOCS.findIndex(m=>D.towns.find(t=>t.n==m).v>=8):0)),z:[n]}};
+const LOCS=['Orma',...D.towns.filter(t=>!t.v).map(t=>t.n).filter(n=>n!='Orma').sort((a,b)=>a.localeCompare(b,'es')),...[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21].flatMap(k=>D.towns.filter(t=>t.v==k).map(t=>t.n).sort((a,b)=>a.localeCompare(b,'es')))];
+const locDe=(x,y)=>{if(zoneAt(x,y))return{cp:'00-1',z:D.zones.map(z=>z.n)};const n=zonaDe(x,y);const t=D.towns.find(t=>t.n==n);const ini=t&&t.v>=14?14:t&&t.v>=8?8:0;return{cp:(ini==14?'07-':ini==8?'10-':'08-')+(LOCS.indexOf(n)+1-(ini?LOCS.findIndex(m=>(D.towns.find(t=>t.n==m).v||0)>=ini):0)),z:[n]}};
 const CPM=new Map();
 function cpDe(st,x,y){const L=locDe(x,y);let m=CPM.get(L.cp);if(!m){const names=new Set(streets.concat(ways).map(r=>r.n));for(const k_ in D.gn)if(L.z.includes(k_.split('|')[5]))names.add(D.gn[k_]);
 let seed=[...L.cp].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
@@ -317,7 +317,7 @@ function paint(){const W=svg.clientWidth,H=svg.clientHeight,s=base*k;
 svg.setAttribute('viewBox',`${cx-W/2/s} ${cy-H/2/s} ${W/s} ${H/s}`);composite();
 const used=[];[...labels].sort((a,b)=>(b.pr||0)-(a.pr||0)).forEach(l=>{let on=k>=l.min&&k<(l.max||99)&&(s>=.07||l.capital||(l.city&&s>=.04));if(on){const x=(+l.e.getAttribute('x')-cx)*s,y=(+l.e.getAttribute('y')-cy)*s+(l.dy||0),w=l.e.textContent.length*l.px*.32+4,h=l.px*.65,r=[x-w,y-h,x+w,y+h*.6];on=Math.abs(x)<W&&Math.abs(y)<H&&!used.some(u=>r[0]<u[2]&&r[2]>u[0]&&r[1]<u[3]&&r[3]>u[1]);if(on)used.push(r)}l.e.style.display=on?'':'none';if(on){l.e.style.fontSize=l.px/s+'px';l.e.setAttribute('transform',`translate(0 ${(l.dy||0)/s})`)}});
 pins.forEach(a=>{a.style.display=k>=a.min?'':'none';a.setAttribute('transform',`translate(${a.p.x} ${a.p.y}) scale(${1/s})`)});
-townDots.forEach(({c,t})=>{c.style.display=k<2?'':'none';c.setAttribute('r',(t.t=='city'?6:t.t=='reg'?4.5:3)*(s<.04?.7:1)/s)});
+townDots.forEach(({c,t})=>{c.style.display=k<2&&(t.t!='col'||k>=.2)?'':'none';c.setAttribute('r',(t.t=='city'?6:t.t=='reg'?4.5:3)*(s<.04?.7:1)/s)});
 siteM.forEach(({g,s:q})=>{g.style.display=k>=.3?'':'none';g.setAttribute('transform',`translate(${q[0]} ${q[1]}) scale(${1/s})`)});
 palT.forEach(({e,p})=>{e.style.display=k>=15?'':'none';e.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${1/s})`)});
 meG.setAttribute('transform',`translate(${me.x} ${me.y}) scale(${1/s})`);
