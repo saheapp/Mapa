@@ -7,6 +7,8 @@ from nativos import nativos;nativos(d)
 from colonias import colonias;colonias(d)
 from sitios_pitas import sitios;sitios(d)
 from sitios_mir import sitios as sitios_mir;sitios_mir(d)
+from barrios import barrios;barrios(d)
+from islas import islas;islas(d)
 Z={k:Polygon(d[v]).buffer(0) for k,v in (('ca','ca'),('orma','terr'),('voran','terr2'),('seldas','terr3'),('koral','terr4'),('tivand','terr5'),('nostra','terr6'),('dervin','terr7'),('lora','terr8'),('salvora','terr9'),('torent','terr10'),('karsin','terr11'),('veltis','terr12'),('morkala','terr13'),('ronzal','terr14'),('tarlam','terr15'),('kalar','terr16'),('volsin','terr17'),('dorev','terr18'),('lemar','terr19'),('nesvik','terr20'),('sorvad','terr21'),('zilvar','terr22'))}
 def de(x,y):
     p=Point(x,y)
@@ -35,6 +37,8 @@ for campo in('water','wood','stream'):
                 q=P.simplify(25)
                 if q.geom_type=='Polygon' and not q.is_empty:simple.append('M'+'L'.join(f'{a:.0f} {b:.0f}' for a,b in list(q.exterior.coords)[:-1])+'Z')
     if campo!='stream':natb[campo]=''.join(simple)
+if 'wood_lejos' in d:   # de lejos se dibuja el bosque sin trocear
+    natb['wood']=''.join('M'+'L'.join(f'{x:.0f} {y:.0f}' for x,y in list(q.exterior.coords)[:-1])+'Z' for r in anillos(d.pop('wood_lejos')) if len(coords(r))>3 and Polygon(coords(r)).area>6000 for q in [Polygon(coords(r)).simplify(25)] if q.geom_type=='Polygon' and not q.is_empty)
 os.makedirs('datos',exist_ok=True)
 man=[];idx=[]
 SV={'h':'Hospital','p':'Comisaría','b':'Bomberos','e':'Instituto'}

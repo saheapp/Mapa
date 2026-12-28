@@ -3,6 +3,7 @@ import json,math,random,re
 from shapely.geometry import Polygon,Point,LineString,box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
+from etnicas import cronts,TIPOS_C
 NOM=("Chitsapelits Cutsilintits Dopintits Dosarits Drecusits Fidedits Flatrudisits Gedrugotits Grularustits Hestusaltits Lapantits Leraltits "
 "Mamafonits Megademits Natsafulits Nesenolits Nocerits Pradodits Prigrirarits Punisits Stocasits Stocebungits Tenudits Thabistits Tsorosilits").split()
 CUOTA=(5,6,5,4,2,3)
@@ -14,7 +15,7 @@ def colonias(d):
     for c in d['campos']:x,y,w,h=c[:4];ocup.append(box(x-w/2,y-h/2,x+w/2,y+h/2))
     ocup+=[Polygon(e[0]).buffer(1) for e in d['ed']]+[Polygon(s[4]).buffer(1) for s in d['poi']+d['svc'] if len(s)>4]
     T_=STRtree(ocup);AG=STRtree(agua)
-    R=random.Random(25);nom=iter(NOM);usados=[(t['x'],t['y']) for t in d['towns']]
+    R2=random.Random(52);R=random.Random(25);nom=iter(NOM);usados=[(t['x'],t['y']) for t in d['towns']]
     nodos=[p for s,h,v in d['g'] if not h for p in s]
     for i,n_ in enumerate(CUOTA):
         terr=Polygon(d[f'terr{9+i}']).buffer(0);x0,y0,x1,y1=terr.bounds;inner=terr.buffer(-40)
@@ -35,11 +36,13 @@ def colonias(d):
             p=max(cand,key=nota);cand=[q for q in cand if q.distance(p)>200]
             x,y=round(p.x),round(p.y);usados.append((x,y));n=next(nom)
             d['towns'].append({'n':n,'t':'col','x':x,'y':y,'r':22,'v':8+i})
-            forma=[[x-22+R.randint(-3,3),y-16],[x+4,y-18+R.randint(-2,2)],[x+23,y-9],[x+20,y+15],[x-6,y+17],[x-23,y+10]]
-            d['sec'].append({'d':'M'+'L'.join(f'{a} {b}' for a,b in forma)+'Z','b':[x-26,y-18,x+23,y+17],'k':'sub','a':round(R.uniform(-.7,.7),3),'w':5,'h':7})
+            R.randint(-3,3);R.randint(-2,2);R.uniform(-.7,.7)   # conserva los sitios ya publicados
+            esquinas=cronts(d,x,y,R2,TIPOS_C[(len(usados)*2)%5])
             a=min(nodos,key=lambda q:math.dist(q,(x,y)))
             L=math.dist(a,(x,y));m=max(2,int(L//8));dx,dy=x-a[0],y-a[1]
             pts=[[round(a[0]+dx*k/m-dy*.06*math.sin(k/m*math.pi),1),round(a[1]+dy*k/m+dx*.06*math.sin(k/m*math.pi),1)] for k in range(m+1)]
             pts[0]=list(a);pts[-1]=[x,y]
-            d['roads'].append({'n':f'Camino de {n}','w':1.0,'c':3,'p':pts})
+            fuera=[q for q in pts if math.dist(q,(x,y))>30]   # el camino termina en la orilla, no cruza las manzanas
+            if fuera:fuera.append(min(esquinas,key=lambda e:math.dist(e,fuera[-1])))
+            d['roads'].append({'n':f'Camino de {n}','w':1.0,'c':3,'p':fuera or pts})
             d['g']+=[[[u,v],0,40] for u,v in zip(pts,pts[1:])]

@@ -1,3 +1,6 @@
+import json
+from shapely.geometry import LineString
+from shapely.strtree import STRtree
 # lugares de Miravia (lo llama lazy.py): enciclopedia, sitios nativos reales y aldeas Gotales del Anexo II
 import json,math,random,re
 import numpy as np
@@ -6,6 +9,7 @@ from shapely.geometry import Polygon,Point,LineString,box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 from colonias import anillos
+from etnicas import gotales
 LAT,LON=38.6249516,-90.1800812;K=math.cos(LAT*math.pi/180);U=111320/25
 ax=lambda lon,lat:(345+(lon-LON)*K*U,975-(lat-LAT)*U)
 DIST=['Tarlam','Kalar','Volsin','Dorev','Lemar','Nesvik','Sorvad','Zilvar']
@@ -84,6 +88,15 @@ def sitios(d):
     tope={n.rstrip('*'):5 if n.endswith('*') else 6 for n in NOM};usado={n:0 for n in tope};cola=sorted(tope,key=lambda n:R.random())
     puestos=[(t['x'],t['y']) for t in d['towns']];cur=0;total=0
     magicos={'Zvaas':0}
+    PUB=json.load(open('pos_gotales.json'))
+    cauces=[LineString(c) for c in [[tuple(map(float,q.split())) for q in r.strip('MZ ').split('L')] for r in re.findall(r'M[^M]+',d['nat']['stream'])] if len(c)>1]
+    CT=STRtree(cauces)
+    def fuera_rio(x,y):   # art. 13: nunca sobre agua; se corre al punto libre mas cercano
+        for rad in range(0,90,3):
+            for k in range(1 if not rad else 16):
+                p=Point(x+rad*math.cos(k*math.pi/8),y+rad*math.sin(k*math.pi/8))
+                if not len(CT.query(p.buffer(13),predicate='intersects')):return int(round(p.x)),int(round(p.y))
+        return x,y
     for i,n_ in enumerate(cuota):
         if not n_:continue
         x0,y0,x1,y1=T[i].bounds;inner=T[i].buffer(-45)
@@ -101,13 +114,15 @@ def sitios(d):
             k=int(np.argmax(np.minimum(dist,900)*Z));p=C[k];x,y=int(round(p[0])),int(round(p[1]))
             dist=np.minimum(dist,np.hypot(*(C-p).T));puestos.append((x,y))
             nom=f'{n} {ORD[usado[n]]}';usado[n]+=1;total+=1
-            d['towns'].append({'n':nom,'t':'col','x':x,'y':y,'r':22,'v':14+i});caserio(x,y,R);camino(f'Camino de {nom}',x,y)
+            if nom in PUB:x,y=PUB[nom]   # se respeta el sitio ya publicado
+            x,y=fuera_rio(x,y)
+            d['towns'].append({'n':nom,'t':'col','x':x,'y':y,'r':22,'v':14+i});gotales(d,x,y,R);camino(f'Camino de {nom}',x,y)
     # los tres pueblos magicos gotales de la enciclopedia: aldeas con plaza
     centros=[]
     for nom in ('Dormuunell','Pömbrulell','Frëpuunell'):
         opc=[(azul(*p),p,i) for t,p in town.items() for i in range(8) if T[i].contains(Point(p)) and azul(*p)>.55]
         _,p,i=max(opc,key=lambda o:min([math.dist(o[1],q) for q in centros],default=o[0]*1000));centros.append(p)
-        x,y,b=libre(*p,74,58,300,T[i]);caserio(x,y,R,1.4,True);marca(f'Pueblo mágico de {nom}',x,y);camino(f'Camino de {nom}',x,y)
+        x,y,b=libre(*p,74,58,300,T[i]);gotales(d,x,y,R,1.35);marca(f'Pueblo mágico de {nom}',x,y);camino(f'Camino de {nom}',x,y)
         print(nom,'junto a',next(t for t,q in town.items() if q==p),DIST[i])
     cols=[t for t in d['towns'] if t['t']=='col' and t.get('v',0)>=14]
     print('fuera de la mancha',sum(azul(t['x'],t['y'])<MIN for t in cols),'de',len(cols))

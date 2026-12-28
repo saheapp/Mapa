@@ -8,7 +8,7 @@ const cvm=document.createElement('canvas');cvm.style.cssText='position:fixed;ins
 const P2=s=>new Path2D(s),poly=(p,z=1)=>{const q=new Path2D();p.forEach((v,i)=>i?q.lineTo(v[0],v[1]):q.moveTo(v[0],v[1]));if(z)q.closePath();return q};
 const bbox=p=>{let a=1e9,b=1e9,c=-1e9,e=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);e=Math.max(e,y)}return[a,b,c,e]};
 const hit=(b,v)=>b[0]<v[2]&&b[2]>v[0]&&b[1]<v[3]&&b[3]>v[1];
-let TRAIL;const NAT={west:P2(D.nat.west),terr:(()=>{const q=poly(D.terr);if(D.terr2)q.addPath(poly(D.terr2));if(D.terr3)q.addPath(poly(D.terr3));if(D.terr4)q.addPath(poly(D.terr4));if(D.terr5)q.addPath(poly(D.terr5));if(D.terr6)q.addPath(poly(D.terr6));if(D.terr7)q.addPath(poly(D.terr7));if(D.terr8)q.addPath(poly(D.terr8));for(let i=9;i<23;i++)if(D['terr'+i])q.addPath(poly(D['terr'+i]));return q})(),city:poly(D.ca),water:P2(D.nat.water),wood:P2(D.nat.wood),park:P2(D.nat.park),lago:P2(D.nat.lago),mal:P2(D.nat.mal),river:P2(D.nat.river),stream:P2(D.nat.stream)};
+let TRAIL;const NAT={west:P2(D.nat.west),terr:(()=>{const q=poly(D.terr);if(D.terr2)q.addPath(poly(D.terr2));if(D.terr3)q.addPath(poly(D.terr3));if(D.terr4)q.addPath(poly(D.terr4));if(D.terr5)q.addPath(poly(D.terr5));if(D.terr6)q.addPath(poly(D.terr6));if(D.terr7)q.addPath(poly(D.terr7));if(D.terr8)q.addPath(poly(D.terr8));for(let i=9;i<23;i++)if(D['terr'+i])q.addPath(poly(D['terr'+i]));return q})(),city:poly(D.ca),water:P2(D.nat.water),wood:P2(D.nat.wood),park:P2(D.nat.park),lago:P2(D.nat.lago),mal:P2(D.nat.mal),river:P2(D.nat.river),stream:P2(D.nat.stream),open:P2(D.nat.open||'')};
 const relief=new Image();relief.src='data:image/jpeg;base64,'+D.nat.relief;
 const SEC=D.sec.map((s,i)=>({...s,i,path:P2(s.d)}));
 const EU=D.eu.map((e,i)=>{const pts=f=>[...Array(f.length/2)].map((_,j)=>[f[2*j],f[2*j+1]]),o=pts(e[0]),n=pts(e[1]),op=poly(o),ring=poly(o);if(n.length)ring.addPath(poly(n));return{i,o,op,ring,b:bbox(o)}});
@@ -165,6 +165,12 @@ function svcDraw(g,view,z){if(z<2)return;for(const s of SVC){if(s.x<view[0]-20||
 const TREES=(()=>{const c=document.createElement('canvas'),S=112;c.width=c.height=S;const x=c.getContext('2d');let n=11;const r=()=>(n=(n*16807)%2147483647)/2147483647;
 for(let i=0;i<8;i++)for(let j=0;j<8;j++){const px=(i+.2+r()*.6)*14,py=(j+.2+r()*.6)*14,R=4.5+r()*3;for(const dx of[-S,0,S])for(const dy of[-S,0,S]){x.beginPath();x.arc(px+dx+1.5,py+dy+2,R,0,7);x.fillStyle='rgba(60,95,45,.35)';x.fill();x.beginPath();x.arc(px+dx,py+dy,R,0,7);x.fillStyle=['#8fbd76','#83b36b','#9cc783'][(i+j*2)%3];x.fill()}}return c})();
 const WAT=(D.nat.water+D.nat.block).split('Z').filter(r=>r.length>2).map(r=>r.slice(1).split('L').map(q=>q.split(' ').map(Number))),EO=new Map(),euOk=e=>{let v=EO.get(e.i);if(v===undefined){v=!inWood((e.b[0]+e.b[2])/2,(e.b[1]+e.b[3])/2)&&!WAT.some(r=>r.some(([x,y])=>x>e.b[0]&&x<e.b[2]&&y>e.b[1]&&y<e.b[3]&&inPoly(x,y,e.o)));EO.set(e.i,v)}return v};
+const CASAS=(D.casas||[]).map(([p,t])=>({t,path:poly(p),x:p[0][0],y:p[0][1]})),SENDAS=(D.sendas||[]).map(([p,w])=>({w,path:poly(p,0),x:p[0][0],y:p[0][1]}));
+const CCOL={pl:'#efe6cf',po:'#b7a084',li:'#a48a72',ca:'#cbb9a0',cr:'#c6a797',hu:'#cfe0ae',co:'#dbe3bd',mo:'#8d8577'};
+function etnicas(g,view,z){if(z<.8)return;const cerca=o=>o.x>view[0]-60&&o.x<view[2]+60&&o.y>view[1]-60&&o.y<view[3]+60;
+for(const s of SENDAS)if(cerca(s)){g.strokeStyle='#fbf8ef';g.lineWidth=Math.max(s.w,.8/z);g.stroke(s.path)}
+for(const c of CASAS)if(cerca(c)){g.fillStyle=CCOL[c.t];g.fill(c.path);if(c.t=='co'){g.strokeStyle='#9c8a63';g.lineWidth=Math.max(.2,.8/z);g.stroke(c.path)}}}
+let DIVS;
 function tileDraw(g,view,z){const px=v=>v/z;g.fillStyle='#e2e0d9';g.fillRect(view[0],view[1],view[2]-view[0],view[3]-view[1]);
 g.lineJoin=g.lineCap='round';g.fillStyle='#e2e0d9';g.fill(NAT.west);g.fillStyle='#efeee9';g.fill(NAT.terr);g.fillStyle='#f3f2ee';g.fill(NAT.city);
 g.fillStyle='#dfe9cb';g.fill(PRADO,'evenodd');g.fillStyle='#f3f2ee';for(let n=0;n<3;n++){const P=new Path2D();for(const[x,y,w,h,t]of D.campos)if(t==n&&x<view[2]&&x+w>view[0]&&y<view[3]&&y+h>view[1])P.rect(x,y,w,h);g.fillStyle=['#e6dc93','#c9da93','#ecd9a6'][n];g.fill(P)}
@@ -173,6 +179,7 @@ g.fillStyle='#b4d39b';g.fill(NAT.wood,'evenodd');
 if(z>=.55){const pt=g.createPattern(TREES,'repeat');pt.setTransform(new DOMMatrix().scale(1/14));g.fillStyle=pt;g.fill(NAT.wood,'evenodd')}
 if(z>=.12){g.strokeStyle='#8fc4e4';g.lineWidth=Math.max(.5,px(.7));g.stroke(NAT.stream)}
 for(const s of SEC)if(hit(s.b,view))sector(g,s,view,z);
+g.fillStyle='#e3e8d4';g.fill(NAT.open,'evenodd');
 g.fillStyle='#e9dfc6';g.fill(NAT.mal,'evenodd');g.fillStyle='#c4dfa8';g.fill(NAT.park,'evenodd');
 if(z>=.55){const pt=g.createPattern(TREES,'repeat');pt.setTransform(new DOMMatrix().scale(1/10));g.save();g.globalAlpha=.6;g.fillStyle=pt;g.fill(NAT.park,'evenodd');g.restore()}
 if(z<2)for(const e of EU)if(hit(e.b,view)){g.fillStyle='#e4e0d9';g.fill(e.op);if(z>=.9){g.fillStyle='#d0c7b9';g.fill(e.ring,'evenodd')}}
@@ -192,12 +199,13 @@ const vis=ROADS.filter(r=>hit([r.b[0]-3,r.b[1]-3,r.b[2]+3,r.b[3]+3],view));
 const line=(r,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.stroke(r.path)};
 for(const r of vis)if(r.c==4&&z>=.15){line(r,'#8f8e96',px(2.4));line(r,'#fff',px(1.2))}
 for(const r of vis)if(r.c==3&&z>=1)line(r,'#fff',Math.max(r.w,px(1)));
+if(z>=1){DIVS=DIVS||(D.divs||[]).map(p=>({path:poly(p,0),b:bbox(p)}));for(const v of DIVS)if(hit(v.b,view))line(v,'#fff',Math.max(1.3,px(1.1)))}
 for(const r of vis)if((r.c==1&&z>=.2)||(r.c==2&&z>=.45))line(r,'#c4c2c9',Math.max(r.w,px(r.c==1?2:1.2))+px(1.4));
 for(const r of vis)if((r.c==1&&z>=.2)||(r.c==2&&z>=.45))line(r,'#fff',Math.max(r.w,px(r.c==1?2:1.2)));
 if(z>=3){const T_=new Path2D();for(const r of vis)if(r.c==1||r.c==2){const p=r.p;let c=0;for(let i=1;i<p.length;i++){const[a,b]=p[i-1],[x,y]=p[i],l=Math.hypot(x-a,y-b);if(!l)continue;for(;c<l;c+=1.1){const ux=(x-a)/l,uy=(y-b)/l;for(const sd of[-1,1]){const tx=a+ux*c-uy*sd*r.w*.36,ty=b+uy*c+ux*sd*r.w*.36;if(tx<view[0]||tx>view[2]||ty<view[1]||ty>view[3])continue;T_.moveTo(tx+.17,ty);T_.arc(tx,ty,.17,0,7)}}c-=l}}g.fillStyle='#98c286';g.fill(T_)}
 for(const[x,y,r]of D.plazas){if(z<.45)break;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(x,y,r*.72,0,7);g.fillStyle='#eeeadd';g.fill();g.beginPath();g.arc(x,y,r*.46,0,7);g.fillStyle='#c6e3b4';g.fill();g.beginPath();g.arc(x,y,r*.15,0,7);g.fillStyle='#a5d3ee';g.fill()}
 for(const r of vis)if(r.c==0){const w=px(Math.min(6,Math.max(1.6,z*1.6)));line(r,'#fff',w+px(2));line(r,'#1f1835',w)}
-edDraw(g,view,z);poiDraw(g,view,z);svcDraw(g,view,z);
+etnicas(g,view,z);edDraw(g,view,z);poiDraw(g,view,z);svcDraw(g,view,z);
 if(showMetro&&z>=.3){g.setLineDash([px(7),px(5)]);g.strokeStyle='#514a68';g.lineWidth=px(2);g.stroke(MAG);g.setLineDash([])}
 if(showMetro&&z>=.45){g.globalAlpha=z>=3?.75:.9;for(const m of METRO){g.strokeStyle=m.c;g.lineWidth=px(z<.8?1.1:z<2?1.8:2.6);g.stroke(m.path)}g.globalAlpha=1;
 if(z>=.9)for(const s of STS){if(s.x<view[0]-40/z||s.x>view[2]+40/z||s.y<view[1]-20/z||s.y>view[3]+20/z)continue;g.beginPath();g.arc(s.x,s.y,px(z<2?2:3.6),0,7);g.fillStyle='#fff';g.fill();g.strokeStyle='#1d1d1b';g.lineWidth=px(1.3);g.stroke()
@@ -268,7 +276,7 @@ if(!N.length){const[r]=nearest(x,y,streets);return{st:r.n,txt:'Cerca de '+r.n}}
 return{st:N[0],txt:N[0]+(N.length>2?`, cerca de ${N[1]} y ${N[2]}`:N.length>1?`, cerca de ${N[1]}`:'')}}
 // sin rotulos de calle sobre parques, bosques ni recintos
 const HIT=document.createElement('canvas').getContext('2d');
-const TAPAS=[NAT.park,NAT.wood,NAT.water,NAT.lago,NAT.mal,P2(D.nat.block)];
+const TAPAS=[NAT.park,NAT.wood,NAT.water,NAT.lago,NAT.mal,P2(D.nat.block),P2(D.nat.open||'')];
 const verde=(x,y)=>TAPAS.some(p=>HIT.isPointInPath(p,x,y,'evenodd'))||AREAS.some(a=>x>=a.b[0]&&x<=a.b[2]&&y>=a.b[1]&&y<=a.b[3]&&HIT.isPointInPath(a.path,x,y));
 const tapa=(x,y,ang,m)=>[-1,-.5,0,.5,1].some(t=>verde(x+Math.cos(ang)*m*t,y+Math.sin(ang)*m*t));
 // tampoco encima de avenidas, bulevares o autopistas
