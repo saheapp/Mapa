@@ -8,7 +8,7 @@ const cvm=document.createElement('canvas');cvm.style.cssText='position:fixed;ins
 const P2=s=>new Path2D(s),poly=(p,z=1)=>{const q=new Path2D();p.forEach((v,i)=>i?q.lineTo(v[0],v[1]):q.moveTo(v[0],v[1]));if(z)q.closePath();return q};
 const bbox=p=>{let a=1e9,b=1e9,c=-1e9,e=-1e9;for(const[x,y]of p){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);e=Math.max(e,y)}return[a,b,c,e]};
 const hit=(b,v)=>b[0]<v[2]&&b[2]>v[0]&&b[1]<v[3]&&b[3]>v[1];
-let TRAIL;const NAT={west:P2(D.nat.west),terr:(()=>{const q=poly(D.terr);if(D.terr2)q.addPath(poly(D.terr2));if(D.terr3)q.addPath(poly(D.terr3));if(D.terr4)q.addPath(poly(D.terr4));if(D.terr5)q.addPath(poly(D.terr5));if(D.terr6)q.addPath(poly(D.terr6));if(D.terr7)q.addPath(poly(D.terr7));if(D.terr8)q.addPath(poly(D.terr8));return q})(),city:poly(D.ca),water:P2(D.nat.water),wood:P2(D.nat.wood),park:P2(D.nat.park),lago:P2(D.nat.lago),mal:P2(D.nat.mal),river:P2(D.nat.river),stream:P2(D.nat.stream)};
+let TRAIL;const NAT={west:P2(D.nat.west),terr:(()=>{const q=poly(D.terr);if(D.terr2)q.addPath(poly(D.terr2));if(D.terr3)q.addPath(poly(D.terr3));if(D.terr4)q.addPath(poly(D.terr4));if(D.terr5)q.addPath(poly(D.terr5));if(D.terr6)q.addPath(poly(D.terr6));if(D.terr7)q.addPath(poly(D.terr7));if(D.terr8)q.addPath(poly(D.terr8));for(let i=9;i<15;i++)if(D['terr'+i])q.addPath(poly(D['terr'+i]));return q})(),city:poly(D.ca),water:P2(D.nat.water),wood:P2(D.nat.wood),park:P2(D.nat.park),lago:P2(D.nat.lago),mal:P2(D.nat.mal),river:P2(D.nat.river),stream:P2(D.nat.stream)};
 const relief=new Image();relief.src='data:image/jpeg;base64,'+D.nat.relief;
 const SEC=D.sec.map((s,i)=>({...s,i,path:P2(s.d)}));
 const EU=D.eu.map((e,i)=>{const pts=f=>[...Array(f.length/2)].map((_,j)=>[f[2*j],f[2*j+1]]),o=pts(e[0]),n=pts(e[1]),op=poly(o),ring=poly(o);if(n.length)ring.addPath(poly(n));return{i,o,op,ring,b:bbox(o)}});
@@ -220,14 +220,15 @@ queue=need;if(queue.length&&!busy){busy=1;setTimeout(work,0)}
 gridLabels(g,W,H,s);drawPins(g,W,H,s)}
 relief.onload=()=>{cache.clear();draw()};
 const inP=(x,y,q)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[e,f]=q[j];if((b>y)!=(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
+const PIT=['Salvora','Torent','Karsin','Veltis','Morkala','Ronzal'];
 const zoneAt=(x,y)=>inP(x,y,D.ca)?D.zt.find(z=>inP(x,y,z.p))||D.zt[0]:undefined;
-const where=(x,y)=>{const z=zoneAt(x,y);if(z)return`Subd. ${z.n} · C.A. de Or`;const dv=D.terr2&&inP(x,y,D.terr2)?'Voran':D.terr3&&inP(x,y,D.terr3)?'Seldas':D.terr4&&inP(x,y,D.terr4)?'Koral':D.terr5&&inP(x,y,D.terr5)?'Tivand':D.terr6&&inP(x,y,D.terr6)?'Nostra':D.terr7&&inP(x,y,D.terr7)?'Dervin':D.terr8&&inP(x,y,D.terr8)?'Lora':null;if(!dv&&!inP(x,y,D.terr))return'Fuera de los distritos del mapa';const g=D.regs.find(r=>inP(x,y,r.p));return(g?g.n+' · ':'')+'Distrito de '+(dv||'Orma')};
+const where=(x,y)=>{const z=zoneAt(x,y);if(z)return`Subd. ${z.n} · C.A. de Or`;const dv=D.terr2&&inP(x,y,D.terr2)?'Voran':D.terr3&&inP(x,y,D.terr3)?'Seldas':D.terr4&&inP(x,y,D.terr4)?'Koral':D.terr5&&inP(x,y,D.terr5)?'Tivand':D.terr6&&inP(x,y,D.terr6)?'Nostra':D.terr7&&inP(x,y,D.terr7)?'Dervin':D.terr8&&inP(x,y,D.terr8)?'Lora':PIT.find((n,i)=>D['terr'+(i+9)]&&inP(x,y,D['terr'+(i+9)]))||null;if(!dv&&!inP(x,y,D.terr))return'Fuera de los distritos del mapa';const g=D.regs.find(r=>inP(x,y,r.p));return(g?g.n+' · ':'')+'Distrito de '+(dv||'Orma')};
 // ---- lugares
 const IC={15:'✈',3:'✈',16:'⚓',7:'U',22:'♣'};
 const places=D.places.map(p=>({type:'Lugar',n:p.n,x:p.x,y:p.y,i:IC[p.k]||'●',area:AREAS.find(a=>a.n==p.n)}));
 const areas=AREAS.filter(a=>!places.some(p=>p.n==a.n)).map(a=>({type:a.n.startsWith('Parque')?'Parque':'Lugar',n:a.n,x:a.x,y:a.y,area:a}));
 items.push(...places,...areas);
-const TN={city:'Ciudad',reg:'Cabecera de región',pob:'Poblado'};
+const TN={city:'Ciudad',reg:'Cabecera de región',pob:'Poblado',col:'Colonia étnica'};
 D.towns.forEach(t=>items.unshift({type:TN[t.t],n:t.n,x:t.x,y:t.y}));
 D.sites.forEach(s=>items.push({type:'Sitio',n:s[2],x:s[0],y:s[1]}));
 SVC.forEach(s=>items.push({type:SV[s.t][2],n:s.n,x:s.x,y:s.y,q:s.q}));
@@ -249,8 +250,8 @@ function stOf(x,y){const[road,dr]=nearest(x,y,streets);const s=SEC.find(s=>inRes
 const c=Math.cos(s.a),q=Math.sin(s.a),u=x*c+y*q,v=-x*q+y*c,iu=Math.round(u/s.w),iv=Math.round(v/s.h),du=Math.abs(u-iu*s.w),dv=Math.abs(v-iv*s.h);
 if(dr<=Math.min(du,dv))return road.n;const n=gName(s,du<dv?0:1,du<dv?iu:iv,x,y);return n||road.n}
 // direccion y codigo postal: Estado-localidad-calle (C.A. de Or = 00; Estado de Or = 08)
-const LOCS=['Orma',...D.towns.filter(t=>!t.v).map(t=>t.n).filter(n=>n!='Orma').sort((a,b)=>a.localeCompare(b,'es')),...[1,2,3,4,5,6,7].flatMap(k=>D.towns.filter(t=>t.v==k).map(t=>t.n).sort((a,b)=>a.localeCompare(b,'es')))];
-const locDe=(x,y)=>{if(zoneAt(x,y))return{cp:'00-1',z:D.zones.map(z=>z.n)};const n=zonaDe(x,y);return{cp:'08-'+(LOCS.indexOf(n)+1),z:[n]}};
+const LOCS=['Orma',...D.towns.filter(t=>!t.v).map(t=>t.n).filter(n=>n!='Orma').sort((a,b)=>a.localeCompare(b,'es')),...[1,2,3,4,5,6,7,8,9,10,11,12,13].flatMap(k=>D.towns.filter(t=>t.v==k).map(t=>t.n).sort((a,b)=>a.localeCompare(b,'es')))];
+const locDe=(x,y)=>{if(zoneAt(x,y))return{cp:'00-1',z:D.zones.map(z=>z.n)};const n=zonaDe(x,y);const t=D.towns.find(t=>t.n==n);return{cp:(t&&t.v>=8?'10-':'08-')+(LOCS.indexOf(n)+1-(t&&t.v>=8?LOCS.findIndex(m=>D.towns.find(t=>t.n==m).v>=8):0)),z:[n]}};
 const CPM=new Map();
 function cpDe(st,x,y){const L=locDe(x,y);let m=CPM.get(L.cp);if(!m){const names=new Set(streets.concat(ways).map(r=>r.n));for(const k_ in D.gn)if(L.z.includes(k_.split('|')[5]))names.add(D.gn[k_]);
 let seed=[...L.cp].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};

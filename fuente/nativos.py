@@ -7,8 +7,10 @@ def nativos(d):
     ag=unary_union([Polygon([tuple(map(float,q.split())) for q in r[1:-1].split('L')]).buffer(0) for r in re.findall(r'M[^MZ]+Z',d['nat']['water'])])
     vias=unary_union([__import__('shapely').LineString(r['p']).buffer(r['w']/2+.5) for r in d['roads'] if len(r['p'])>1])
     ocup=unary_union([ag,vias]+[Polygon(e[0]).buffer(1) for e in d['ed']]+[Polygon(s[4]).buffer(1) for s in d['poi']+d['svc'] if len(s)>4])
-    for nom,la,lo,dist in (('Aldea del Profeta',41.6706,-89.9358,'terr6'),('Gran Aldea Illiniwek',41.3214,-88.9678,'terr7'),('Saukenuk',41.479,-90.588,'terr8'),('Gran Aldea Kickapoo',40.4019,-88.6698,'terr2'),('Sitio Collins',40.20,-87.74,'terr3')):
-        p=Point(345+(lo-LON)*K*U,975-(la-LAT)*U);T=Polygon(d[dist]).buffer(0).buffer(-40)
+    for nom,la,lo,dist in (('Aldea del Profeta',41.6706,-89.9358,'terr6'),('Gran Aldea Illiniwek',41.3214,-88.9678,'terr7'),('Saukenuk',41.479,-90.588,'terr8'),('Gran Aldea Kickapoo',40.4019,-88.6698,'terr2'),('Sitio Collins',40.20,-87.74,'terr3'),('Túmulos de la Confluencia',36.971,-89.0929,None),('Towosahgy',36.6924,-89.2336,None)):
+        p=Point(345+(lo-LON)*K*U,975-(la-LAT)*U)
+        if dist is None:dist=min((f'terr{i}' for i in range(9,15)),key=lambda k:Polygon(d[k]).buffer(0).distance(p))
+        T=Polygon(d[dist]).buffer(0).buffer(-40)
         if not T.contains(p):p=nearest_points(T,p)[0]
         def libre():
             for r in range(0,400,4):
