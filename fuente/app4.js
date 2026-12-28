@@ -164,12 +164,37 @@ for(let i=Math.floor(Math.max(bb[0],nb[0])/s.w);i<=Math.floor(Math.min(bb[2],nb[
 const[X,Y]=unrot(s,b.x+b.w/2,b.y+b.h/2),c=Math.cos(s.a),n=Math.sin(s.a),f=forma(b.n%9,b.w/2-.35,(b.h/2-.55)*(.6+(b.n>>8)%40/100));
 TW.push({X,Y,H:3+((b.n>>4)%100)/100*(Math.hypot(X-NUC[0],Y-NUC[1])<18?7:4),f:f.map(r=>r.map(([x,y])=>[X+x*c-y*n,Y+x*n+y*c]))})}}
 TW.sort((a,b)=>a.Y-b.Y)}
-function rascacielos(g,view,z){if(z<2.5)return;if(!TW){if(!hReady)hBuild();torres()}
+function rascacielos(g,view,z){return;if(!TW){if(!hReady)hBuild();torres()}
 const V=TW.filter(t=>t.X>view[0]-6&&t.X<view[2]+6&&t.Y>view[1]-6&&t.Y<view[3]+6);
 const P=(f,dx,dy)=>{const p=new Path2D();for(const r of f){r.forEach(([x,y],i)=>i?p.lineTo(x+dx,y+dy):p.moveTo(x+dx,y+dy));p.closePath()}return p};
 for(const t of V){g.fillStyle='rgba(40,44,70,.15)';g.fill(P(t.f,t.H*.55,t.H*.3),'evenodd')}
 for(const t of V){const n=Math.max(16,Math.round(t.H*(z>=8?7:4)));for(let k=0;k<=n;k++){const d=t.H*k/n;g.fillStyle=k%2?'#b4b0a6':'#cdc9c0';g.fill(P(t.f,-d*.3,-d*.82),'evenodd')}
 const top=P(t.f,-t.H*.3,-t.H*.82);g.fillStyle='#e6e3dc';g.fill(top,'evenodd');g.strokeStyle='#918d83';g.lineWidth=.9/z;g.stroke(top)}}
+// ---- Poribel: manzanas y edificios explícitos
+let PB=null,PBq=false,PBU=null,PBP=null;
+function pbCarga(){if(PB||PBq)return;PBq=true;fetch('datos/poribel.json').then(r=>r.json()).then(j=>{const cel=new Map();
+for(const[t,p,e]of j){const b=bbox(pp(p)),o={t,p,e,b};const k=Math.floor((b[0]+b[2])/24)*65536+Math.floor((b[1]+b[3])/24);let l=cel.get(k);if(!l)cel.set(k,l=[]);l.push(o)}PB=cel;cache.clear();paint()}).catch(()=>{PBq=false})}
+const pp=f=>{const v=[];for(let i=0;i<f.length;i+=2)v.push([f[i],f[i+1]]);return v};
+const anillo=(P,f,dx,dy)=>{P.moveTo(f[0]+dx,f[1]+dy);for(let i=2;i<f.length;i+=2)P.lineTo(f[i]+dx,f[i+1]+dy);P.closePath()};
+function poribelDraw(g,view,z){const I=D.pb;if(!I||view[2]<I.bbox[0]||view[0]>I.bbox[2]||view[3]<I.bbox[1]||view[1]>I.bbox[3])return;
+if(!PBU)PBU=new Path2D(I.urb);g.fillStyle='#d6e5c4';g.fill(PBU,'evenodd');
+if(z<.6){g.fillStyle='#e9e6de';g.fill(PBU,'evenodd');return}pbCarga();if(!PB)return;
+const V=[];for(let i=Math.floor((view[0]-8)/12);i<=Math.floor((view[2]+8)/12);i++)for(let j=Math.floor((view[1]-8)/12);j<=Math.floor((view[3]+8)/12);j++){const l=PB.get(i*65536+j);if(l)for(const o of l)if(hit(o.b,view))V.push(o)}
+const B=new Path2D(),Ve=new Path2D(),Pa=new Path2D();for(const o of V){anillo(B,o.p,0,0);anillo(o.t==1?Ve:Pa,o.p,0,0)}
+g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=3.44;g.stroke(B);g.fillStyle='#dcd8ce';g.fill(Pa);g.fillStyle='#c6dfb2';g.fill(Ve);
+if(z>=1.6){g.strokeStyle='#cfcabd';g.lineWidth=.22;g.stroke(B)}
+if(z<2){const F=new Path2D();for(const o of V)for(const[h,f]of o.e)anillo(F,f,0,0);g.fillStyle='#bdb8ad';g.fill(F);return}
+const E=[];for(const o of V)for(const e of o.e)E.push(e);E.sort((a,b)=>a[1][1]-b[1][1]);
+const vx=-.12*U_M,vy=-.3*U_M;
+if(z<4){const F=new Path2D(),T=new Path2D();for(const[h,...rs]of E){for(const f of rs){anillo(F,f,0,0);anillo(T,f,vx*h,vy*h)}}g.fillStyle='#aaa599';g.fill(F,'evenodd');g.fillStyle='#e0ddd6';g.fill(T,'evenodd');return}
+const So=new Path2D();for(const[h,f]of E){anillo(So,f,0,0);anillo(So,f,h*U_M*.32,h*U_M*.18)}g.fillStyle='rgba(32,36,58,.12)';g.fill(So,'nonzero');
+for(const[h,...rs]of E){const dx=vx*h,dy=vy*h,L=new Path2D(),O=new Path2D();
+for(const f of rs){const n=f.length;for(let i=0;i<n;i+=2){const ax=f[i],ay=f[i+1],bx=f[(i+2)%n],by=f[(i+3)%n],c=Math.abs(bx-ax)/(Math.hypot(bx-ax,by-ay)||1),P=c>.6?L:O;P.moveTo(ax,ay);P.lineTo(bx,by);P.lineTo(bx+dx,by+dy);P.lineTo(ax+dx,ay+dy);P.closePath()}}
+g.fillStyle=h>30?'#c4c1ba':'#c9c5bd';g.fill(L);g.fillStyle=h>30?'#a9a69e':'#aeaaa1';g.fill(O);
+if(z>=6){const W=new Path2D(),k=Math.max(2,Math.round(h/(h<30?3.4:10)));for(let i=1;i<k;i++)for(const f of rs)anillo(W,f,dx*i/k,dy*i/k);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=.028;g.stroke(W)}
+const T=new Path2D();for(const f of rs)anillo(T,f,dx,dy);g.fillStyle='#e4e2dc';g.fill(T,'evenodd');g.strokeStyle='#8f8a7f';g.lineWidth=.04;g.stroke(T)}
+if(z>=5){const A=new Path2D();for(const o of V){const f=o.p,n=f.length;for(let i=0;i<n;i+=2){const ax=f[i],ay=f[i+1],bx=f[(i+2)%n],by=f[(i+3)%n],l=Math.hypot(bx-ax,by-ay);for(let t=.5;t<l;t+=1.1){const x=ax+(bx-ax)*t/l,y=ay+(by-ay)*t/l;A.moveTo(x+.11,y);A.arc(x,y,.11,0,7)}}}g.fillStyle='#86b274';g.fill(A)}}
+const U_M=1/25;
 // ---- recintos
 const AF={park:'#c6e3b4',uni:'#e8dfcb',air:'#dedcd7',ind:'#dedbd3',corp:'#dedbd3',lm:'#ead9b4',pal:'#c6e3b4',port:'#d8d5cf',stad:'#c9e3b8',track:'#c9e3b8',arena:'#e8dfcb',pool:'#e8dfcb'};
 function content(c){if(c.g)return c.g;let s=c.i*9301+49297;const r=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -266,7 +291,7 @@ g.fillStyle='#b4d39b';g.fill(NAT.wood,'evenodd');
 if(z>=.55){const pt=g.createPattern(TREES,'repeat');pt.setTransform(new DOMMatrix().scale(1/14));g.fillStyle=pt;g.fill(NAT.wood,'evenodd')}
 if(z>=.12){g.strokeStyle='#8fc4e4';g.lineWidth=Math.max(.5,px(.7));g.stroke(NAT.stream)}
 for(const s of SEC)if(hit(s.b,view))sector(g,s,view,z);
-bordes(g,view,z);g.fillStyle='#e3e8d4';g.fill(NAT.open,'evenodd');
+bordes(g,view,z);poribelDraw(g,view,z);g.fillStyle='#e3e8d4';if(D.pb){const C=new Path2D();C.rect(-3e4,-4e4,8e4,8e4);C.addPath(PBP||(PBP=new Path2D(D.pb.p)));g.save();g.clip(C,'evenodd');g.fill(NAT.open,'evenodd');g.restore()}else g.fill(NAT.open,'evenodd');
 g.fillStyle='#e9dfc6';g.fill(NAT.mal,'evenodd');g.fillStyle='#c4dfa8';g.fill(NAT.park,'evenodd');
 if(z>=.55){const pt=g.createPattern(TREES,'repeat');pt.setTransform(new DOMMatrix().scale(1/10));g.save();g.globalAlpha=.6;g.fillStyle=pt;g.fill(NAT.park,'evenodd');g.restore()}
 if(z<2)for(const e of EU)if(hit(e.b,view)){g.fillStyle='#e4e0d9';g.fill(e.op);if(z>=.9){g.fillStyle='#d0c7b9';g.fill(e.ring,'evenodd')}}

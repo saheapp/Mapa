@@ -10,6 +10,8 @@ from sitios_mir import sitios as sitios_mir;sitios_mir(d)
 from barrios import barrios;barrios(d)
 from islas import islas;islas(d)
 from diseno import diseno,sin_cortes;sin_cortes(d);diseno(d)
+import os;os.makedirs('datos',exist_ok=True)
+from poribel import poribel;poribel(d)
 Z={k:Polygon(d[v]).buffer(0) for k,v in (('ca','ca'),('orma','terr'),('voran','terr2'),('seldas','terr3'),('koral','terr4'),('tivand','terr5'),('nostra','terr6'),('dervin','terr7'),('lora','terr8'),('salvora','terr9'),('torent','terr10'),('karsin','terr11'),('veltis','terr12'),('morkala','terr13'),('ronzal','terr14'),('tarlam','terr15'),('kalar','terr16'),('volsin','terr17'),('dorev','terr18'),('lemar','terr19'),('nesvik','terr20'),('sorvad','terr21'),('zilvar','terr22'))}
 def de(x,y):
     p=Point(x,y)

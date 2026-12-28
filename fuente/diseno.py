@@ -143,6 +143,20 @@ def diseno(d):
             if q:e[4]=q;e[2]=round(sum(p[0] for p in q)/4,1);e[3]=round(sum(p[1] for p in q)/4,1)
     print('diseno: edificios en manzana',st['mov'],'fuera de la trama',st['fuera'],'sin hueco',st['sin'])
 
+def orla(d,zonas):
+    # añade vegetacion solo donde el parque no la tiene (el relleno es par-impar: solapar dejaria huecos blancos)
+    from shapely.ops import unary_union
+    R_=[Polygon(pts(r)).buffer(0) for r in anillos(d['nat']['park']) if r.count('L')>1];T_=STRtree(R_)
+    out=''
+    for g in getattr(unary_union(zonas),'geoms',[unary_union(zonas)]):
+        eo=Polygon()
+        for i in sorted(T_.query(g,predicate='intersects'),key=lambda i:-R_[i].area):eo=eo.symmetric_difference(R_[i])
+        dif=g.difference(eo.buffer(-.02))
+        for p in getattr(dif,'geoms',[dif]):
+            if p.geom_type=='Polygon' and p.area>.3:
+                for r in [p.exterior,*p.interiors]:out+='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in list(r.coords)[:-1])+'Z'
+    d['nat']['park']+=out
+
 def sin_cortes(d):
     from shapely.ops import unary_union
     R=r'M[^M]+'
@@ -160,7 +174,7 @@ def sin_cortes(d):
     d['nat']['mal']=quedan
     n0=len(d['roads'])
     d['roads']=[r for r in d['roads'] if not(r['n'].startswith('Malecón') and len(r['p'])>1 and cerca(LineString(r['p']),3.5))]
-    d['nat']['park']+=''.join('M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in list(o.exterior.coords)[:-1])+'Z' for p in chicos for o in [p.buffer(2.6).simplify(.4)])
+    orla(d,[p.buffer(2.6).simplify(.4) for p in chicos])
     print('lagos chicos',len(chicos),'malecones quitados',q,n0-len(d['roads']))
     # --- ninguna calle termina en el aire
     S=[geom(s['d']) for s in d['sec']]+[Polygon(a['p']).buffer(0) for a in d['areas'] if len(a['p'])>2]
